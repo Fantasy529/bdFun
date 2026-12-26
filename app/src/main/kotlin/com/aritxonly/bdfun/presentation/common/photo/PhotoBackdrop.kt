@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.IntSize
@@ -20,7 +20,7 @@ internal fun blurSampleSize(pixels: Int, divisor: Int): Int {
 }
 
 /** 仅背景做降采样。内层保留页面绘制指令，转场期间只重录缩放与模糊。 */
-internal fun Modifier.photoBackdrop(view: PhotoViewerTransitionState): Modifier = drawWithCache {
+internal fun Modifier.photoBackdrop(view: PhotoViewerTransitionState, cornerRadius: Dp): Modifier = drawWithCache {
     val layer = obtainGraphicsLayer()
     val clip = Path()
     val w = size.width.toInt()
@@ -51,7 +51,7 @@ internal fun Modifier.photoBackdrop(view: PhotoViewerTransitionState): Modifier 
             drawRect(Color(0xFF585862))
             clip.reset()
             clip.addSquircleRect(width = size.width, height = size.height,
-                cornerRadius = 36.dp.toPx() * com.aritxonly.bdfun.smoothFraction(4f * p))
+                cornerRadius = cornerRadius.toPx() * com.aritxonly.bdfun.smoothFraction(4f * p))
             scale(1f - .1f * p) {
                 clipPath(clip) {
                     scale(1f / sx, 1f / sy, Offset.Zero) { drawLayer(layer) }

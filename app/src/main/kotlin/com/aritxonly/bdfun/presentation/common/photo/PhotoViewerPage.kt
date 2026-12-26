@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.IntSize
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
+import com.aritxonly.bdfun.deviceCornerRadius
 import com.aritxonly.bdfun.core.common.biliImageThumbUrl
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -138,8 +139,9 @@ internal fun PhotoViewerPage(
         }
     }
     val density = LocalDensity.current
+    val cornerRadius = deviceCornerRadius()
     PhotoViewerStage(url, page, view, widthZoom, onDismiss, onLongPress,
-        Modifier.photoOneTake(view, request.originFor(index), request.originRadiusPx, aspect)) {
+        Modifier.photoOneTake(view, request.originFor(index), request.originRadiusPx, aspect, cornerRadius)) {
         Box(
             Modifier.size(with(density) { imageWidth.toDp() }, with(density) { imageHeight.toDp() })
                 .graphicsLayer {

@@ -6,7 +6,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.asAndroidPath
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 
 /**
  * 一帧「比例展开」的结果。
@@ -84,7 +84,7 @@ internal fun photoMorphFrame(
 
 /** 只在尺寸、锚点或原图比例变化时计算端点。每帧直接变换同一个图片图层。 */
 internal fun Modifier.photoOneTake(
-    view: PhotoViewerTransitionState, source: Rect?, radius: Float, aspect: Float,
+    view: PhotoViewerTransitionState, source: Rect?, radius: Float, aspect: Float, deviceCornerRadius: Dp,
 ): Modifier = drawWithCache {
     val w = size.width
     val h = size.height
@@ -94,7 +94,8 @@ internal fun Modifier.photoOneTake(
     val last = photoMorphFrame(1f, start.left, start.top, start.width, start.height, w, h, aspect, radius)
     val corners = androidx.compose.ui.graphics.Path()
     val path = corners.asAndroidPath()
-    val midRadius = 32.dp.toPx()
+    // 过渡中点的圆角对齐屏幕物理圆角；方屏时为 0。
+    val midRadius = (deviceCornerRadius.toPx() - first.cornerRadius * .5f).coerceAtLeast(0f)
     onDrawWithContent {
         val p = view.progress.floatValue.coerceIn(0f, 1f)
         if (p >= 1f) {

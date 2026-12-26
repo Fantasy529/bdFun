@@ -172,10 +172,8 @@ internal class XiaomiTransition private constructor(
                 canvas.drawBitmap(frame.image, 0f, 0f, paint)
             }
         }
-        private val corner = listOf(RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_TOP_RIGHT,
-            RoundedCorner.POSITION_BOTTOM_LEFT, RoundedCorner.POSITION_BOTTOM_RIGHT)
-            .maxOf { host.rootWindowInsets?.getRoundedCorner(it)?.radius ?: 0 }
-        private val transitionRadius = maxOf(corner.toFloat(), 36f * host.resources.displayMetrics.density)
+        // 转场圆角只跟随屏幕物理圆角；方屏或模拟器上报 0 时保持直角。
+        private val corner = host.rootWindowInsets.deviceCornerRadiusPx()
         private val startRadius = frame.radius.coerceIn(0f, minOf(frame.bounds.width(), frame.bounds.height()) / 2f)
         private val circular = kotlin.math.abs(frame.bounds.width() - frame.bounds.height()) <= 2 &&
             startRadius * 2f >= minOf(frame.bounds.width(), frame.bounds.height()) - 2f
@@ -214,7 +212,7 @@ internal class XiaomiTransition private constructor(
             val shortSide = minOf(w, h)
             val start = if (circular) shortSide * .5f else startRadius
             val shape = if (circular) p * p * (3f - 2f * p) else (p * 2f).coerceAtMost(1f)
-            val end = transitionRadius + (corner - transitionRadius) * smoothFraction((p - .975f) / .025f)
+            val end = corner
             val radius = minOf(shortSide * .5f, start + (end - start) * shape) / scale
             outline.update(crop.width(), crop.height(), radius)
             // 唱片透明度随几何进度同步，反向拖动和取消手势时不切换时间轴。
@@ -223,7 +221,7 @@ internal class XiaomiTransition private constructor(
             if (circular && alpha > .001f) card.invalidate()
             bg.scaleX = 1f - 0.1f * p
             bg.scaleY = bg.scaleX
-            val backRadius = corner + (transitionRadius - corner) * smoothFraction(p * 4f)
+            val backRadius = corner
             backgroundCorners.update(host.width, host.height, backRadius / bg.scaleX)
             bg.invalidateOutline()
             bg.setColorFilter(Color.argb(0.5f * p, 0f, 0f, 0f), PorterDuff.Mode.SRC_OVER)
