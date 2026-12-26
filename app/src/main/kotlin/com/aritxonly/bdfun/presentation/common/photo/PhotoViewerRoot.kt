@@ -8,6 +8,7 @@ import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import com.aritxonly.bdfun.deviceCornerRadius
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,10 +37,11 @@ internal fun PhotoViewerRoot(
     content: @Composable () -> Unit,
 ) {
     val view = remember { PhotoViewerTransitionState() }
+    val cornerRadius = deviceCornerRadius()
     view.animationsEnabled = animationsEnabled
     val covered = remember(view) { androidx.compose.runtime.derivedStateOf { view.displayed != null } }
     Box(Modifier.fillMaxSize().onSizeChanged { view.size = it }) {
-        Box(Modifier.fillMaxSize().photoBackdrop(view)) {
+        Box(Modifier.fillMaxSize().photoBackdrop(view, cornerRadius)) {
             CompositionLocalProvider(LocalPhotoViewer provides state, LocalPhotoCovered provides covered) { content() }
         }
         PhotoViewerHost(state, view)

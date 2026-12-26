@@ -2,7 +2,7 @@ package com.aritxonly.bdfun
 
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
@@ -39,7 +39,7 @@ internal object Scale203 {
     }
 }
 
-internal fun Modifier.scale203Underlay(progress: () -> Float): Modifier {
+internal fun Modifier.scale203Underlay(progress: () -> Float, cornerRadius: Dp): Modifier {
     val layer = drawWithContent {
         if (progress() > 0f) drawRect(Color(0xFF585862))
         drawContent()
@@ -48,7 +48,7 @@ internal fun Modifier.scale203Underlay(progress: () -> Float): Modifier {
         scaleX = 1f - p * 0.1f
         scaleY = scaleX
         clip = p > 0f
-        if (p > 0f) shape = com.aritxonly.bdfun.ui.ContinuousCornerShape((36f * smoothFraction(4f * p)).dp)
+        if (p > 0f) shape = com.aritxonly.bdfun.ui.ContinuousCornerShape(cornerRadius * smoothFraction(4f * p))
         renderEffect = Scale203.blur(p)
     }
     return layer.drawWithContent {

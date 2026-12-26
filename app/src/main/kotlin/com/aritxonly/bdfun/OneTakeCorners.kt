@@ -4,10 +4,16 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
+import android.view.RoundedCorner
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.view.WindowInsets
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 
 /** 两层共用一条 MIUIX 路径，预览、取消和正常返回只改变进度。 */
@@ -44,3 +50,21 @@ internal fun Bitmap.edgeTones(): IntArray = IntArray(3) { band ->
 }
 
 internal fun IntArray.edgeFill() = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, this)
+
+/** 屏幕物理圆角；方屏、模拟器或窗口未上报时为 0。 */
+internal fun WindowInsets?.deviceCornerRadiusPx(): Float {
+    val insets = this ?: return 0f
+    return listOf(
+        RoundedCorner.POSITION_TOP_LEFT,
+        RoundedCorner.POSITION_TOP_RIGHT,
+        RoundedCorner.POSITION_BOTTOM_LEFT,
+        RoundedCorner.POSITION_BOTTOM_RIGHT,
+    ).maxOf { insets.getRoundedCorner(it)?.radius ?: 0 }.toFloat()
+}
+
+@Composable
+internal fun deviceCornerRadius(): Dp {
+    val view = LocalView.current
+    val density = LocalDensity.current
+    return with(density) { view.rootWindowInsets.deviceCornerRadiusPx().toDp() }
+}

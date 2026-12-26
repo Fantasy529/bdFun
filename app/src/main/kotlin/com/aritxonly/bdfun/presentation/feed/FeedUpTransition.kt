@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.deviceCornerRadius
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
@@ -267,6 +268,7 @@ internal fun FeedUpLayers(
 ) {
     // alpha 一律是 1 - p：进场从 1 淡到 0，退场从 0 回到 1。
     val scope = rememberCoroutineScope()
+    val cornerRadius = deviceCornerRadius()
     val showUnderlay by remember(up.progress) {
         derivedStateOf { up.progress() < 0.999f }
     }
@@ -279,7 +281,7 @@ internal fun FeedUpLayers(
             Modifier.fillMaxSize()
                 // 进场动画期间底下的列表只是残影，不要接点击（它会露出点卡片/点头像）。
                 .blockTouches(up.upFocus)
-                .scale203Underlay(progress = up.progress),
+                .scale203Underlay(progress = up.progress, cornerRadius = cornerRadius),
         ) {
             val content: @Composable () -> Unit = {
                 FeedContent(state, statusTop, actions, underlayMedia, up.cardRing, up.enterUp, up.exitUp,
