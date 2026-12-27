@@ -375,12 +375,6 @@
         "title": "播放与解码",
         "settings": [
           {
-            "pref_name": "auto_play",
-            "type": "switch",
-            "title": "进入视频自动播放",
-            "default": true
-          },
-          {
             "pref_name": "auto_fullscreen",
             "type": "switch",
             "title": "自动全屏",
@@ -632,6 +626,12 @@
       {
         "title": "视频详情页",
         "settings": [
+          {
+            "pref_name": "auto_play",
+            "type": "switch",
+            "title": "进入视频自动播放",
+            "default": true
+          },
           {
             "pref_name": "show_portrait_entry",
             "type": "switch",
