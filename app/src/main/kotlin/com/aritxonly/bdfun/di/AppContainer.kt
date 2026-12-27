@@ -146,7 +146,7 @@ internal class AppContainer(
         { oid, type, root, page -> api.repliesByOid(oid, type, root, page) },
     )
     val feedRepository: FeedRepository = BiliFeedRepository(
-        { page -> api.recommend(page, settings.recommendWeb) },
+        { page -> api.recommend(page, settings.recommendWeb, recommendationPageSize(context, page, settings.homeCardStyle)) },
         { offset -> api.dynamicPage("all", offset) },
     )
     private data class HomeSlot(val job: Job, val view: HomeFeedState)
@@ -310,9 +310,9 @@ internal class AppContainer(
         }, sentHistory?.records ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList()), mineLayout, { profile ->
             val identity = sessionController.identity
             com.aritxonly.bdfun.feature.mine.application.MinePreviewStateHolder(
-                com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api),
+                com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api), { api.recentLikes(requireNotNull(profile).mid, 1) },
                 { !closed && sessionController.identity == identity && identity.mid == profile?.mid })
-        }, playbackQueue)
+        }, playbackQueue, api::subscriptions, api::firstSeasonVideo, api::followingPage, api::recentLikes)
     }
     val libraryDependencies by lazy {
         com.aritxonly.bdfun.ui.LibraryDependencies(::libraryStateHolder, { scope, historyScope ->

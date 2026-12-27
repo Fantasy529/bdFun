@@ -141,7 +141,7 @@ private fun BoxScope.InlineChromeTopActions(state: InlineChromeState, actions: I
 private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: InlineChromeActions, appearance: InlinePlayerAppearance) {
     if (state.chapters.isNotEmpty()) {
         ChapterTitleAction(state.chapters.chapterAt(state.positionMs)?.title ?: "章节", actions.onOpenChapters,
-            Modifier.align(Alignment.BottomStart).padding(start = 39.dp, bottom = 39.dp))
+            Modifier.align(Alignment.BottomStart).padding(start = 39.dp, bottom = 39.dp), ripple = false)
     }
     Row(
         modifier = Modifier

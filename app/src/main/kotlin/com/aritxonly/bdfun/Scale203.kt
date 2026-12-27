@@ -25,6 +25,19 @@ internal object Scale203 {
         return (1f - exp(-DAMPING * t) * (cos(d * t) + DAMPING / d * sin(d * t))).coerceIn(0f, 1f)
     }
 
+    // 保持原来的总时长，最后 96ms 留给卡片。底图先完全归位，不跟着回弹。
+    private const val LAND = .264f
+    fun closeRemaining(seconds: Float): Float {
+        val tail = smoothFraction((seconds - .16f) / (LAND - .16f))
+        return (1f - travel(seconds, false)) * (1f - tail)
+    }
+
+    fun landingScale(seconds: Float): Float {
+        val t = ((seconds - LAND) / (CLOSE_MS * .001f - LAND)).coerceIn(0f, 1f)
+        val bump = 4f * t * (1f - t)
+        return 1f + .006f * bump * bump
+    }
+
     private val effects = arrayOfNulls<BlurEffect>(41)
     fun blur(progress: Float): BlurEffect? {
         val radius = (40f * progress).roundToInt().coerceIn(0, 40)

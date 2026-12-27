@@ -250,7 +250,7 @@ private fun VideoBrowsingCard(
         Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1.dp.toPx()), blurRadius = 4.dp.toPx())
     }
     val anchor = rememberOneTakeAnchor()
-    val shape = ContinuousCornerShape(if (large) 14.dp else 16.dp)
+    val shape = com.aritxonly.teakui.teakContainerShape(if (large) 14.dp else 16.dp)
     val cardModifier = anchor.modifier.shadow(8.dp, shape, clip = false)
     val open = { onClick(anchor) }
     // 给卡片外的投影预留绘制空间。

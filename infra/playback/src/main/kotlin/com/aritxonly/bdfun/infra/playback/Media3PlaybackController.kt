@@ -5,7 +5,6 @@ import androidx.media3.common.util.UnstableApi
 import com.aritxonly.bdfun.core.application.reducePlaybackSnapshot
 import android.content.Context
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
@@ -15,9 +14,6 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.DashMediaSource
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.MergingMediaSource
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.aritxonly.bdfun.core.application.*
 import kotlinx.coroutines.*
 import com.aritxonly.bdfun.core.domain.playbackNetworkRetryDelay
@@ -232,13 +228,6 @@ class Media3PlaybackController(
         if (!released) videoHandoff.setEnabled(enabled)
     }
 
-    private fun createProgressiveMediaSource(source: PlaybackSource, data: androidx.media3.datasource.DataSource.Factory): MediaSource {
-        val video: MediaSource = ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(source.videoUrl))
-        val audioUrl = source.audioUrl
-        return if (audioUrl.isNullOrBlank()) video else MergingMediaSource(video,
-            ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(audioUrl)))
-    }
-
     /** 棣栧抚鍓嶆妸鍙€夊垎杈ㄧ巼鍘嬪埌鐩爣妗ｄ綅锛氬惁鍒?ExoPlayer 鍙兘鍏堟寜鏈€楂樼爜鐜囪捣鎾啀琚?override 鍒囦笅鏉ャ€?*/
     private fun constrainInitialVideo(dash: PlaybackDashSource) {
         val track = dash.videoTracks.firstOrNull { it.id == dash.videoQualityId } ?: return
@@ -377,6 +366,14 @@ class Media3PlaybackController(
     override fun acknowledgeEnd() { mutableState.value = mutableState.value.copy(ended = false) }
     override fun addListener(listener: PlaybackController.Listener) { listeners.addIfAbsent(listener) }
     override fun removeListener(listener: PlaybackController.Listener) { listeners.remove(listener) }
+    override fun stopForRelease() {
+        if (released) return
+        recoveryScope.cancel()
+        player.removeListener(observer)
+        player.pause()
+        player.stop()
+    }
+
     override fun release() {
         // 鍚庡彴閫€鍑哄叆鍙ｅ彲鑳戒粠娓呯悊鎵ц鍣ㄨ皟鐢紝Media3 浠嶉』鍦?applicationLooper 閲婃斁銆?
         if (android.os.Looper.myLooper() != player.applicationLooper) {

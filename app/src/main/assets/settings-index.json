@@ -375,12 +375,6 @@
         "title": "播放与解码",
         "settings": [
           {
-            "pref_name": "auto_play",
-            "type": "switch",
-            "title": "进入视频自动播放",
-            "default": true
-          },
-          {
             "pref_name": "auto_fullscreen",
             "type": "switch",
             "title": "自动全屏",
@@ -632,6 +626,12 @@
       {
         "title": "视频详情页",
         "settings": [
+          {
+            "pref_name": "auto_play",
+            "type": "switch",
+            "title": "进入视频自动播放",
+            "default": true
+          },
           {
             "pref_name": "show_portrait_entry",
             "type": "switch",
@@ -982,6 +982,27 @@
             "title": "展开稍后再看",
             "storage": "mine_layout",
             "default": false
+          },
+          {
+            "pref_name": "recent_likes",
+            "type": "mine_switch",
+            "title": "显示最近点赞",
+            "storage": "mine_layout",
+            "default": true
+          },
+          {
+            "pref_name": "subscriptions",
+            "type": "mine_switch",
+            "title": "显示我的订阅",
+            "storage": "mine_layout",
+            "default": true
+          },
+          {
+            "pref_name": "following",
+            "type": "mine_switch",
+            "title": "显示我的追番",
+            "storage": "mine_layout",
+            "default": true
           },
           {
             "pref_name": "sent_history_entry",

@@ -26,7 +26,7 @@ internal fun BoxScope.FeedVideoBadges(isCollection: Boolean, isCharge: Boolean) 
     Row(
         modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(top = 8.dp, end = 8.dp),
+            .padding(top = VideoBadgeInset, end = VideoBadgeInset),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (isCharge) {
@@ -47,7 +47,7 @@ internal fun BoxScope.FeedVideoBadges(isCollection: Boolean, isCharge: Boolean) 
 }
 
 @Composable
-private fun FeedBadge(text: String, background: Color, content: Color) {
+internal fun FeedBadge(text: String, background: Color, content: Color) {
     Box(
         modifier = Modifier
             .clip(Capsule())

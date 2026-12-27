@@ -36,7 +36,9 @@ internal fun CoroutineScope.observeLauncherIcon(context: Context, settings: Sett
 }
 
 private fun syncLauncherIcon(context: Context, style: Int, legacy: Boolean) {
-    val selected = if (legacy) launcherColors.lastIndex else style.takeIf { it in 0 until launcherColors.lastIndex } ?: 0
+    // 动态配色保留默认桌面组件名，供按组件匹配的主题包和系统 monochrome 图标使用。
+    // System 仍保留在列表里，以便升级后清理旧 alias 的显式启用状态。
+    val selected = if (legacy) launcherColors.lastIndex else style.takeIf { it in 0..3 } ?: 0
     val pm = context.packageManager
     try {
         val changes = launcherColors.mapIndexedNotNull { index, color ->
