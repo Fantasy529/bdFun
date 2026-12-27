@@ -77,7 +77,7 @@ internal fun GridVideoContent(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         style = TextStyle(
-                            fontSize = 13.5.sp * gridStyle.textScale,
+                            fontSize = VideoCardTitleFontSizeSp.sp * gridStyle.textScale,
                             lineHeight = gridStyle.titleLineHeightSp.sp,
                             platformStyle = PlatformTextStyle(includeFontPadding = false),
                             fontWeight = FontWeight.Normal,
@@ -161,8 +161,8 @@ private fun GridVideoOwnerRow(
                 Text(
                     text = video.ownerName,
                     color = colors.onBackgroundVariant,
-                    fontSize = 11.sp * gridStyle.textScale,
-                    lineHeight = 14.sp,
+                    fontSize = VideoCardOwnerFontSizeSp.sp * gridStyle.textScale,
+                    lineHeight = VideoCardOwnerLineHeightSp.sp,
                     style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

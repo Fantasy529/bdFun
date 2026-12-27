@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -114,9 +115,11 @@ internal fun MineSeriesRow(series: MineSeries, anime: Boolean, select: (MineSeri
             if (series.vip) BangumiVipBadge()
         }
         Column(Modifier.weight(1f).padding(start = 10.dp, top = 3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(series.title, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(series.title, fontSize = VideoCardTitleFontSizeSp.sp, lineHeight = VideoCardTitleLineHeightSp.sp,
+                fontWeight = FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
             for (line in listOf(series.note, series.renewal, series.progress)) {
-                if (line.isNotBlank()) Text(line, fontSize = 12.sp, lineHeight = 16.sp,
+                if (line.isNotBlank()) Text(line, fontSize = VideoCardOwnerFontSizeSp.sp,
+                    lineHeight = VideoCardOwnerLineHeightSp.sp, fontWeight = FontWeight.Normal,
                     color = MiuixTheme.colorScheme.onBackgroundVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

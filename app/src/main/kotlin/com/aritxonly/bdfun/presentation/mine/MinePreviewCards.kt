@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -79,7 +80,7 @@ private fun MinePreviewBody(kind: MinePreviewKind, section: MinePreviewSection, 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val videoWidth = ((maxWidth - 12.dp).coerceAtLeast(0.dp) / 2).coerceAtMost(180.dp)
         val density = LocalDensity.current
-        val textHeight = with(density) { 18.sp.toDp() * 2 + 16.sp.toDp() }
+        val textHeight = with(density) { (VideoCardTitleLineHeightSp * 2 + VideoCardOwnerLineHeightSp).sp.toDp() }
         val bodyHeight = videoWidth / (16f / 9f) + textHeight + 12.dp
         // 固定的是与实际内容相同的预留高度；字体缩放和窗口宽度仍参与尺寸计算。
         Box(Modifier.fillMaxWidth().height(bodyHeight), contentAlignment = Alignment.Center) {
@@ -116,9 +117,12 @@ internal fun MineFolderCard(cover: String, title: String, count: String, width: 
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(teakContainerShape())
                 .background(MiuixTheme.colorScheme.surfaceContainerHigh))
         val inset = Modifier.padding(start = 8.dp, end = 4.dp)
-        Text(title, inset, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
-            lineHeight = 18.sp, color = MiuixTheme.colorScheme.onBackground)
-        Text(count, inset, maxLines = 1, fontSize = 11.sp, lineHeight = 16.sp, color = MiuixTheme.colorScheme.onBackgroundVariant)
+        Text(title, inset, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            fontSize = VideoCardTitleFontSizeSp.sp, lineHeight = VideoCardTitleLineHeightSp.sp,
+            fontWeight = FontWeight.Normal, color = MiuixTheme.colorScheme.onBackground)
+        Text(count, inset, maxLines = 1, fontSize = VideoCardOwnerFontSizeSp.sp,
+            lineHeight = VideoCardOwnerLineHeightSp.sp, fontWeight = FontWeight.Normal,
+            color = MiuixTheme.colorScheme.onBackgroundVariant)
     }
 }
 
@@ -154,12 +158,14 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
                         HistoryCoverProgress(fraction, Modifier.align(Alignment.BottomStart))
                     }
                 }
-                Text(entry.title, Modifier.padding(start = 8.dp, end = 4.dp), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, lineHeight = 18.sp,
+                Text(entry.title, Modifier.padding(start = 8.dp, end = 4.dp), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    fontSize = VideoCardTitleFontSizeSp.sp, lineHeight = VideoCardTitleLineHeightSp.sp, fontWeight = FontWeight.Normal,
                     color = MiuixTheme.colorScheme.onBackground)
                 Row(Modifier.padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (entry.author.isNotBlank()) VideoOwnerBadges(video)
                     Text(entry.author.ifBlank { com.aritxonly.bdfun.core.common.formatVideoPublishTime(entry.viewedAt) }, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        fontSize = 11.sp, lineHeight = 16.sp, color = MiuixTheme.colorScheme.onBackgroundVariant)
+                        fontSize = VideoCardOwnerFontSizeSp.sp, lineHeight = VideoCardOwnerLineHeightSp.sp,
+                        fontWeight = FontWeight.Normal, color = MiuixTheme.colorScheme.onBackgroundVariant)
                 }
             }
         }

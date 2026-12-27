@@ -207,8 +207,9 @@ private fun SearchResultInfo(
             Text(
                 text = video.title,
                 color = colors.onBackground,
-                fontSize = 13.sp,
-                lineHeight = 17.sp,
+                fontSize = VideoCardTitleFontSizeSp.sp,
+                lineHeight = VideoCardTitleLineHeightSp.sp,
+                fontWeight = FontWeight.Normal,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -229,7 +230,9 @@ private fun SearchResultInfo(
                 }
                 if (viewedAt > 0L && video.recommendationEpisodeId > 0L) RoleBadge("剧名") else UpBadge()
                 Spacer(Modifier.width(5.dp))
-                Text(video.ownerName, color = colors.onBackgroundVariant, fontSize = 11.sp,
+                Text(video.ownerName, color = colors.onBackgroundVariant,
+                    fontSize = VideoCardOwnerFontSizeSp.sp, lineHeight = VideoCardOwnerLineHeightSp.sp,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
