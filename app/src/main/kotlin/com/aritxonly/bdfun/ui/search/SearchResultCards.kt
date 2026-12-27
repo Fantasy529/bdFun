@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -233,6 +235,7 @@ private fun SearchResultInfo(
                 Text(video.ownerName, color = colors.onBackgroundVariant,
                     fontSize = VideoCardOwnerFontSizeSp.sp, lineHeight = VideoCardOwnerLineHeightSp.sp,
                     fontWeight = FontWeight.Normal,
+                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

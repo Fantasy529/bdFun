@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -165,7 +167,9 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
                     if (entry.author.isNotBlank()) VideoOwnerBadges(video)
                     Text(entry.author.ifBlank { com.aritxonly.bdfun.core.common.formatVideoPublishTime(entry.viewedAt) }, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontSize = VideoCardOwnerFontSizeSp.sp, lineHeight = VideoCardOwnerLineHeightSp.sp,
-                        fontWeight = FontWeight.Normal, color = MiuixTheme.colorScheme.onBackgroundVariant)
+                        fontWeight = FontWeight.Normal,
+                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                        color = MiuixTheme.colorScheme.onBackgroundVariant)
                 }
             }
         }
