@@ -14,26 +14,22 @@ private const val pgcReferer = "https://www.bilibili.com/anime/"
  * type=1 番剧、type=2 影视；未登录返回空列表，页面只显示推荐。
  */
 internal suspend fun BiliApiContext.pgcFollowing(page: Int = 1, type: Int = 1): List<BangumiCard> =
+    cancellableCatching { followingPage(page, type).first }.getOrDefault(emptyList())
+
+internal suspend fun BiliApiContext.followingPage(page: Int, type: Int): Pair<List<BangumiCard>, Boolean> =
     withContext(Dispatchers.IO) {
-        // 这个接口必须带自己的 mid；未登录时直接返回空，别把 -101 当成页面错误。
-        if (!isLoggedIn || mid <= 0L) return@withContext emptyList()
-        cancellableCatching {
-            val data = dataRequest(
-                "/x/space/bangumi/follow/list",
-                mapOf(
-                    "vmid" to mid.toString(),
-                    "type" to type.toString(),
-                    "follow_status" to "0",
-                    "pn" to page.toString(),
-                    "ps" to "15",
-                ),
-                referer = pgcReferer,
-            )
-            val list = data.optJSONArray("list") ?: return@cancellableCatching emptyList()
-            (0 until list.length()).mapNotNull { i ->
-                list.optJSONObject(i)?.toBangumiCard()
-            }
-        }.getOrDefault(emptyList())
+        if (!isLoggedIn || mid <= 0L) return@withContext emptyList<BangumiCard>() to false
+        val size = 15
+        val data = dataRequest(
+            "/x/space/bangumi/follow/list",
+            mapOf("vmid" to mid.toString(), "type" to type.toString(), "follow_status" to "0",
+                "pn" to page.toString(), "ps" to size.toString()),
+            referer = pgcReferer,
+        )
+        val list = data.optJSONArray("list") ?: return@withContext emptyList<BangumiCard>() to false
+        val rows = (0 until list.length()).mapNotNull { list.optJSONObject(it)?.toBangumiCard() }
+        val more = if (data.has("total")) page * size < data.optInt("total") else list.length() == size
+        rows to (more && list.length() > 0)
     }
 
 /**
@@ -116,5 +112,7 @@ private fun JSONObject.toBangumiCard(): BangumiCard? {
         },
         vip = badge.contains("会员"),
         badge = badge.trim(),
+        watchProgress = optString("progress").takeUnless { it == "null" }.orEmpty(),
+        renewalTime = optString("renewal_time").takeIf { it != "null" && optInt("is_finish", -1) == 0 }.orEmpty(),
     )
 }

@@ -63,6 +63,8 @@ interface PlaybackController {
     }
     fun setSpeed(speed: Float)
     fun acknowledgeEnd()
+    /** 已脱离页面且不再复用。先停止输出，再由持有者安排最终释放。 */
+    fun stopForRelease() = pause()
     fun release()
     fun addListener(listener: Listener)
     fun removeListener(listener: Listener)

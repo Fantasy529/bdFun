@@ -6,12 +6,12 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
 import android.graphics.*
+import android.graphics.drawable.ColorDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.*
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
-import android.widget.ImageView
 import androidx.core.view.doOnPreDraw
 
 // 仅在进程内传递源窗口。保留真实目标 View，播放器与异步加载内容可在转场期间更新。
@@ -23,7 +23,6 @@ internal class XiaomiTransition private constructor(
     }
 
     companion object {
-        private val blurEffects = arrayOfNulls<RenderEffect>(41)
         private const val EXTRA = "bdfun.scale203"
         private val pending = mutableMapOf<Long, Frame>()
 
@@ -60,9 +59,26 @@ internal class XiaomiTransition private constructor(
 
     private val root get() = activity.findViewById<FrameLayout>(android.R.id.content)
     private var animator: ValueAnimator? = null
-    private var closing = false
+    internal var closing = false
+        private set
     private var previewing = false
     private var opened = false
+    internal val running get() = !opened || closing || previewing || animator != null
+
+    private val cleanup = TransitionCleanup()
+    private val handler = Handler(Looper.getMainLooper())
+    private val drain = Runnable { cleanup.finish() }
+
+    fun afterAnimation(action: () -> Unit) {
+        cleanup.enqueue(action)
+        // 窗口可能在首次绘制前进入后台。不能无限期持有已经停止的播放器。
+        handler.postDelayed(drain, 1500L)
+    }
+
+    private fun finishAnimation() {
+        handler.removeCallbacks(drain)
+        if (cleanup.pending) handler.post(drain)
+    }
 
     fun preview(progress: Float) {
         if (!opened || closing || activity.isDestroyed || activity.isInPictureInPictureMode) return
@@ -72,9 +88,9 @@ internal class XiaomiTransition private constructor(
             stopAnimator()
             previewing = true
         }
-        val layer = layers ?: Layers(parent, parent.getChildAt(0), frame).also { layers = it }
+        val layer = requireLayers(parent)
         fraction = 1f - 0.80f * progress.coerceIn(0f, 1f)
-        layer.update(fraction, 0f, 1f)
+        layer.update(fraction, 0f)
     }
 
     fun restorePreview() {
@@ -86,6 +102,13 @@ internal class XiaomiTransition private constructor(
             fraction = 1f
         } else animate(true) {}
     }
+
+    private fun requireLayers(parent: FrameLayout): Layers =
+        layers ?: Layers(
+            parent, parent.getChildAt(0), frame, opened && activity is VideoActivity,
+            (activity.window.decorView.background as? ColorDrawable)?.color ?: Color.BLACK,
+        )
+            .also { layers = it }
 
     private fun stopAnimator() {
         animator?.removeAllListeners()
@@ -107,24 +130,28 @@ internal class XiaomiTransition private constructor(
     private fun animate(open: Boolean, end: () -> Unit) {
         val parent = root
         if (parent.width != frame.width || parent.height != frame.height || parent.childCount == 0) {
+            finishAnimation()
             end()
             return
         }
-        val layer = layers ?: Layers(parent, parent.getChildAt(0), frame).also { layers = it }
+        val layer = requireLayers(parent)
         val from = fraction
         val restoring = open && opened
         stopAnimator()
-        layer.update(from, if (open && !restoring) 1f else 0f, 1f)
+        // 展开尚未完成就返回，首帧沿用当前封面透明度，避免突然露出播放器。
+        val startAlpha = if (restoring) 0f else if (open) 1f else layer.thumbnailAlpha
+        layer.update(from, startAlpha)
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = if (open) Scale203.OPEN_MS else Scale203.CLOSE_MS
             interpolator = LinearInterpolator()
             addUpdateListener {
                 val time = it.animatedFraction * duration / 1000f
-                val distance = Scale203.travel(time, open)
-                fraction = if (open) from + (1f - from) * distance else from * (1f - distance)
+                fraction = if (open) from + (1f - from) * Scale203.travel(time, true)
+                    else from * Scale203.closeRemaining(time)
                 val alpha = Scale203.fade(if (open) time else time - 0.1f)
-                if (restoring) layer.update(fraction, 0f, 1f)
-                else layer.update(fraction, if (open) 1f - alpha else alpha, 1f)
+                val endAlpha = if (open) 0f else 1f
+                layer.update(fraction, startAlpha + (endAlpha - startAlpha) * alpha,
+                    if (open) 1f else Scale203.landingScale(time))
             }
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
@@ -135,6 +162,7 @@ internal class XiaomiTransition private constructor(
                         layer.reset()
                         layers = null
                     }
+                    finishAnimation()
                     end()
                 }
             })
@@ -143,21 +171,24 @@ internal class XiaomiTransition private constructor(
     }
 
     fun dispose() {
+        finishAnimation()
         stopAnimator()
         layers?.reset()
         layers = null
     }
 
-    private class Layers(val host: FrameLayout, val page: View, val frame: Frame) {
+    private class Layers(val host: FrameLayout, val page: View, val frame: Frame, cachePage: Boolean, windowColor: Int) {
+        private val useLayer = cachePage && page.isHardwareAccelerated && page.layerType == View.LAYER_TYPE_NONE &&
+            host.width.toLong() * host.height <= 4_500_000L
         private val originalBackground = host.background
         private val originalOutline = page.outlineProvider
         private val clipped = page.clipToOutline
-        private val bg = ImageView(host.context).apply {
-            setImageBitmap(frame.image)
-            scaleType = ImageView.ScaleType.FIT_XY
-        }
+        private val bg = OneTakeBackdrop(host.context, frame.image)
         private val card = object : View(host.context) {
+            // 截图和补色区域互不重叠，共用卡片透明度，无需额外的全屏透明层。
+            override fun hasOverlappingRendering() = false
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            private val fill = Paint().apply { color = if (frame.color != 0) frame.color else windowColor }
             override fun onDraw(canvas: Canvas) {
                 val b = frame.bounds
                 val scale = if (circular) {
@@ -165,8 +196,19 @@ internal class XiaomiTransition private constructor(
                     canvas.translate((crop.width() - b.width() * zoom) / 2f, (crop.height() - b.height() * zoom) / 2f)
                     zoom
                 } else minOf(width.toFloat() / b.width(), height.toFloat() / b.height())
-                canvas.scale(scale, scale)
-                canvas.clipRect(0, 0, b.width(), b.height())
+                // 截图等比缩放后，裁剪框仍可能比截图高或宽。让剩余区域的详情随截图淡入而消失。
+                if (!circular) {
+                    val right = kotlin.math.round(b.width() * scale)
+                    val bottom = kotlin.math.round(b.height() * scale)
+                    if (bottom < height) canvas.drawRect(0f, bottom, width.toFloat(), height.toFloat(), fill)
+                    if (right < width) canvas.drawRect(right, 0f, width.toFloat(), bottom, fill)
+                }
+                if (circular) canvas.scale(scale, scale) else {
+                    // 用同一条整像素边界裁剪图片和补色，消除缩放后两者之间的细缝。
+                    canvas.clipRect(0f, 0f, kotlin.math.round(b.width() * scale), kotlin.math.round(b.height() * scale))
+                    canvas.scale(scale, scale)
+                }
+                if (circular) canvas.clipRect(0, 0, b.width(), b.height())
                 canvas.translate(-b.left.toFloat(), -b.top.toFloat())
                 canvas.scale(frame.width.toFloat() / frame.image.width, frame.height.toFloat() / frame.image.height)
                 canvas.drawBitmap(frame.image, 0f, 0f, paint)
@@ -182,13 +224,15 @@ internal class XiaomiTransition private constructor(
         private val backgroundCorners = OneTakeCorners()
 
         private val targets = arrayOf(page, card)
-        private var lastRadius = -1
 
         init {
+            // 只在缩回时缓存复杂的详情页，视频 Surface 仍由系统独立合成。
+            if (useLayer) page.setLayerType(View.LAYER_TYPE_HARDWARE, null)
             host.background = frame.edgeColors.edgeFill()
             bg.outlineProvider = backgroundCorners
-            bg.clipToOutline = true
+            bg.clipToOutline = corner > 0f
             host.addView(bg, 0, FrameLayout.LayoutParams(-1, -1))
+            card.alpha = 0f
             host.addView(card, FrameLayout.LayoutParams(-1, -1))
             for (view in targets) {
                 view.pivotX = 0f
@@ -203,7 +247,9 @@ internal class XiaomiTransition private constructor(
             }
         }
 
-        fun update(p: Float, thumbAlpha: Float, targetAlpha: Float) {
+        val thumbnailAlpha get() = card.alpha
+
+        fun update(p: Float, thumbAlpha: Float, landing: Float = 1f) {
             val b = frame.bounds
             val w = transitionSpan(b.width(), host.width, host.height, p, circular)
             val h = transitionSpan(b.height(), host.height, host.width, p, circular)
@@ -214,36 +260,40 @@ internal class XiaomiTransition private constructor(
             val shape = if (circular) p * p * (3f - 2f * p) else (p * 2f).coerceAtMost(1f)
             val end = corner
             val radius = minOf(shortSide * .5f, start + (end - start) * shape) / scale
-            outline.update(crop.width(), crop.height(), radius)
+            val changed = outline.update(crop.width(), crop.height(), radius)
             // 唱片透明度随几何进度同步，反向拖动和取消手势时不切换时间轴。
             val reveal = (p / .32f).coerceIn(0f, 1f)
             val alpha = if (circular) 1f - reveal * reveal * (3f - 2f * reveal) else thumbAlpha
             if (circular && alpha > .001f) card.invalidate()
             bg.scaleX = 1f - 0.1f * p
             bg.scaleY = bg.scaleX
-            val backRadius = corner
-            backgroundCorners.update(host.width, host.height, backRadius / bg.scaleX)
-            bg.invalidateOutline()
-            bg.setColorFilter(Color.argb(0.5f * p, 0f, 0f, 0f), PorterDuff.Mode.SRC_OVER)
-            val blur = (40f * p + .5f).toInt().coerceIn(0, 40)
-            if (blur != lastRadius) {
-                lastRadius = blur
-                bg.setRenderEffect(if (blur == 0) null else blurEffects[blur] ?:
-                    RenderEffect.createBlurEffect(blur.toFloat(), blur.toFloat(), Shader.TileMode.CLAMP)
-                        .also { blurEffects[blur] = it })
-            }
+            if (corner > 0f && backgroundCorners.update(host.width, host.height, corner / bg.scaleX)) bg.invalidateOutline()
+            bg.setProgress(p)
             for (view in targets) {
                 view.translationX = b.left * (1f - p) + (b.width() + (host.width - b.width()) * p - w) * .5f
                 view.translationY = b.top * (1f - p) + (b.height() + (host.height - b.height()) * p - h) * .5f
                 view.scaleX = scale
                 view.scaleY = scale
-                view.invalidateOutline()
+                if (changed) view.invalidateOutline()
             }
-            page.alpha = targetAlpha
+            // 两层共用抗锯齿轮廓，黑色播放器在半透明边缘仍可见。利用已有缓存提前淡出详情。
+            val fade = ((alpha - .4f) / .5f).coerceIn(0f, 1f)
+            page.alpha = when {
+                alpha >= .9f -> 0f
+                useLayer -> 1f - fade * fade * (3f - 2f * fade)
+                else -> 1f
+            }
+            if (landing > 1f && !circular) {
+                card.translationX -= w * (landing - 1f) * .5f
+                card.translationY -= h * (landing - 1f) * .5f
+                card.scaleX = scale * landing
+                card.scaleY = scale * landing
+            }
             card.alpha = alpha
         }
 
         fun reset() {
+            if (useLayer) page.setLayerType(View.LAYER_TYPE_NONE, null)
             host.background = originalBackground
             host.removeView(bg)
             host.removeView(card)

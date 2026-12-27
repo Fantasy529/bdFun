@@ -8,6 +8,19 @@ import org.junit.Test
 
 class VideoBrowsingStateHolderTest {
     @Test
+    fun queueAdvanceReplacesCurrentVisitAndPreservesParent() {
+        val browsing = VideoBrowsingStateHolder()
+        browsing.start(video("parent"))
+        browsing.open(video("first"))
+        browsing.replaceCurrent(video("second"))
+        assertEquals(listOf("parent", "second"), browsing.state.value.backStack.map { it.key })
+        assertTrue(browsing.state.value.current!!.forceAutoPlay)
+        assertTrue(browsing.goBack())
+        assertEquals("parent", browsing.state.value.current?.key)
+        assertFalse(browsing.goBack())
+    }
+
+    @Test
     fun selectingEarlierVisitMovesItsExistingEntryToTheTop() {
         var time = 0L
         val browsing = VideoBrowsingStateHolder { ++time }
@@ -89,7 +102,7 @@ class VideoBrowsingStateHolderTest {
         val browsing = VideoBrowsingStateHolder()
         browsing.start(video("A"))
         browsing.open(video("B"))
-        repeat(120) { browsing.replacePortrait(video("story$it")) }
+        repeat(120) { browsing.replaceCurrent(video("story$it")) }
         assertEquals(2, browsing.state.value.backStack.size)
         assertTrue(browsing.state.value.current!!.forceAutoPlay)
         assertEquals("A", browsing.snapshotAfterBack()?.current?.video?.bvid)

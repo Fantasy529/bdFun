@@ -984,6 +984,27 @@
             "default": false
           },
           {
+            "pref_name": "recent_likes",
+            "type": "mine_switch",
+            "title": "显示最近点赞",
+            "storage": "mine_layout",
+            "default": true
+          },
+          {
+            "pref_name": "subscriptions",
+            "type": "mine_switch",
+            "title": "显示我的订阅",
+            "storage": "mine_layout",
+            "default": true
+          },
+          {
+            "pref_name": "following",
+            "type": "mine_switch",
+            "title": "显示我的追番",
+            "storage": "mine_layout",
+            "default": true
+          },
+          {
             "pref_name": "sent_history_entry",
             "type": "switch",
             "title": "显示「我的评论与弹幕」入口",

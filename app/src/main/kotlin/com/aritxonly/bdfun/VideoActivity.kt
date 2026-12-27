@@ -3,19 +3,15 @@ package com.aritxonly.bdfun
 import com.aritxonly.bdfun.ui.releaseVideoBrightness
 import com.aritxonly.bdfun.navigation.readRouteIntent
 import com.aritxonly.bdfun.navigation.finishForMissingRoute
-import com.aritxonly.bdfun.navigateToVideo
 import com.aritxonly.bdfun.playback.applyVideoExitPlayback
 import com.aritxonly.bdfun.playback.tryEnterBackgroundPip
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.provider.Settings
-import androidx.activity.ComponentActivity
 import com.aritxonly.bdfun.input.setContent
 import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import androidx.activity.viewModels
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -23,6 +19,7 @@ import androidx.compose.runtime.setValue
 open class VideoActivity : OneTakeActivity() {
     override val managesOrientationOnConfigurationChange = true
     internal val browsing by viewModels<com.aritxonly.bdfun.ui.VideoBrowsingViewModel>()
+    internal val videoBlur = com.aritxonly.bdfun.ui.VideoBlurSampler()
     private val pageState by lazy { AppGraph.videoPageState(lifecycleScope) }
     private val VideoPageBus get() = pageState
     private val PlayerUiState get() = pageState.playerUi
@@ -33,8 +30,27 @@ open class VideoActivity : OneTakeActivity() {
     private var splitSystemBars = false
     private val windowState = com.aritxonly.bdfun.ui.VideoActivityWindowStateHolder()
     private var pipMode by windowState.pipMode
+    private var closingPip = false
+    private var enteringPip = false
+
+    // 系统确认请求与配置回调之间也可能打开另一视频，提前登记以覆盖这段窗口。
+    internal fun requestVideoPip(): Boolean {
+        if (isFinishing || isDestroyed || closingPip) return false
+        if (enteringPip || isInPictureInPictureMode) return true
+        enteringPip = true
+        val accepted = runCatching {
+            enterPictureInPictureMode(android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(android.util.Rational(16, 9)).build())
+        }.getOrDefault(false)
+        if (!accepted) enteringPip = false
+        if (accepted && enteringPip && !closingPip) registerPip()
+        return accepted
+    }
+
+    private fun registerPip() = AppGraph.pictureInPicturePages.enter(this) { closePictureInPicturePage(removeTask = false) }
 
     private fun syncVideoSystemBars(split: Boolean = splitSystemBars) {
+        if (returningToAnchor || isFinishing) return
         splitSystemBars = split
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = split && !usesDarkPageTheme()
@@ -224,10 +240,12 @@ open class VideoActivity : OneTakeActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         window.releaseVideoBrightness()
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        enteringPip = false
+        if (closingPip || isFinishing || isDestroyed) return
         pipMode = isInPictureInPictureMode
         val pages = AppGraph.pictureInPicturePages
         if (isInPictureInPictureMode) {
-            pages.enter(this) { closePictureInPicturePage(removeTask = false) }
+            registerPip()
             return
         }
         pages.exit(this)
@@ -244,20 +262,27 @@ open class VideoActivity : OneTakeActivity() {
      * 被新视频页替换时只 finish：新页面可能与它同任务，不能连任务一起移除。
      */
     private fun closePictureInPicturePage(removeTask: Boolean) {
-        if (isFinishing || isDestroyed) return
-        com.aritxonly.bdfun.ui.BackgroundPlayback.cancelHandOff()
-        VideoPageBus.pauseFor(this)
-        if (removeTask) finishAndRemoveTask() else finish()
+        if (closingPip || isFinishing || isDestroyed) return
+        closingPip = true
+        AppGraph.pictureInPicturePages.exit(this)
+        val background = com.aritxonly.bdfun.ui.BackgroundPlayback
+        if (background.ownsForeground(this)) background.cancelHandOff()
+        try {
+            VideoPageBus.pauseFor(this)
+        } finally {
+            if (removeTask) finishAndRemoveTask() else finishWithoutOneTake()
+        }
     }
 
     override fun onStop() {
         // 后台播放可保留播放器组合，窗口不可见时仍需归还亮度。
         window.releaseVideoBrightness()
         // 不可见不等于退出视频页；Home、锁屏与隐藏画中画由后台播放设置控制。
-        if (com.aritxonly.bdfun.core.domain.shouldPauseForVideoPageExit(
+        if (!closingPip && com.aritxonly.bdfun.core.domain.shouldPauseForVideoPageExit(
                 !AppGraph.settings.continueAfterVideoExit,
                 isFinishing, isChangingConfigurations)) {
-            com.aritxonly.bdfun.ui.BackgroundPlayback.cancelHandOff()
+            val background = com.aritxonly.bdfun.ui.BackgroundPlayback
+            if (background.ownsForeground(this)) background.cancelHandOff()
             VideoPageBus.pauseFor(this)
         }
         super.onStop()
@@ -309,7 +334,7 @@ open class VideoActivity : OneTakeActivity() {
             browsing.transitionChildKey = it.snapshot.current?.key
         }
         // 任何方式新开视频页，都先停掉后台播放器，避免两路声音。
-        com.aritxonly.bdfun.ui.BackgroundPlayback.stopDetached()
+        com.aritxonly.bdfun.ui.BackgroundPlayback.stopDetached(::afterOneTake)
         // 同理：旧视频页若还在画中画小窗里，新视频页打开时把它关掉。
         AppGraph.pictureInPicturePages.closeOthers(this)
         applyVideoEdgeToEdge()
@@ -360,7 +385,6 @@ open class VideoActivity : OneTakeActivity() {
                     applyStatusBarStyle = { applyVideoEdgeToEdge() },
                     resyncSystemBars = { syncVideoSystemBars() },
                     syncSystemBars = { syncVideoSystemBars(it) },
-                    openVideo = { navigateToVideo(this@VideoActivity, it) },
                     openedFromVideoPage = { intent?.getBooleanExtra("fromVideoPage", false) == true },
                     hasWindow = { window != null },
                     isCellular = { AppGraph.networkSource.isCellular() },

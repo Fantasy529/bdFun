@@ -87,7 +87,14 @@ class JsonSettingsIndexCodecTest {
         // 同日随后移除「信息流帧率」一项，总数 81。
         // 2026-11-30：默认清晰度一项拆成无线/移动两项（+1），总数 82。
         // 本次修改前的索引有 96 项，将系统动态配色并入色彩风格后剩 95 项。
-        assertEquals(95, index.settings.size)
+        // 弹幕快捷选择、旧版图标及三个独立的「我的」开关。
+        assertEquals(100, index.settings.size)
+        assertTrue(index.settings.keys.containsAll(listOf("dm_quick_select", "legacy_launcher_icon")))
+        listOf("recent_likes", "subscriptions", "following").forEach { key ->
+            val entry = index.settings.getValue(key)
+            assertEquals("mine_switch", entry.type)
+            assertEquals(SettingValue.Flag(true), entry.default)
+        }
         assertFalse(index.settings.containsKey("show_comment_count"))
         assertTrue(index.settings.getValue("design_style").cloudManaged)
         val reasonDisplay = index.settings.getValue("show_recommendation_tags")

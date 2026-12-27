@@ -5,6 +5,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TransitionSpanTest {
+    @Test fun returnHasOneSmallBounceAfterLandingAndEndsAtOriginalSize() {
+        var previous = 1f
+        var peak = 1f
+        for (ms in 0..Scale203.CLOSE_MS) {
+            val time = ms / 1000f
+            val remaining = Scale203.closeRemaining(time)
+            val scale = Scale203.landingScale(time)
+            assertTrue(remaining in 0f..previous)
+            assertTrue(scale in 1f..1.0061f)
+            if (scale > 1f) assertTrue(remaining == 0f)
+            if (ms > 312) assertTrue(scale <= Scale203.landingScale((ms - 1) / 1000f))
+            previous = remaining
+            peak = maxOf(peak, scale)
+        }
+        assertTrue(peak > 1.005f)
+        assertTrue(Scale203.landingScale(Scale203.CLOSE_MS / 1000f) == 1f)
+    }
+
     @Test fun portraitUsesRoomHintUntilDecodedDimensionsArrive() {
         assertTrue(isPortraitStream(0f, true))
         assertTrue(isPortraitStream(Float.NaN, true))

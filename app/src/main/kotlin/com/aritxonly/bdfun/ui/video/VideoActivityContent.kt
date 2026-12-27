@@ -66,7 +66,9 @@ internal fun VideoActivityContent(
         }
         Unit
     }
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val stackRadius = with(androidx.compose.ui.platform.LocalDensity.current) {
+        com.aritxonly.teakui.teakContainerRadius(if (settings.homeCardStyle == 1) 14.dp else 16.dp).toPx()
+    }
     val pauseAndOpen: (VideoItem, Boolean) -> Boolean = { item, force ->
         val opened = browsing.open(item, force)
         if (opened) page.pauseAll(allowResume = false)
@@ -85,7 +87,7 @@ internal fun VideoActivityContent(
         playRelatedTransition = relatedTransition,
     )
     val ui = remember { VideoActivityPageStateHolder(page.autoNextRequest) }
-    BindVideoActivityQueue(video, ui, host, page.dependencies.queue) { page.autoNextRequest }
+    BindVideoActivityQueue(video, ui, browsing, page.dependencies.queue) { page.autoNextRequest }
     val initialRoute = route.takeIf { video.bvid == initialVideo.bvid && video.aid == initialVideo.aid }
     val commentRequest = if (session.visits.size <= 1 && initialRoute != null) {
         Triple(initialRoute.commentRoot, initialRoute.commentTarget, initialRoute.seekMs)
@@ -102,8 +104,7 @@ internal fun VideoActivityContent(
                         navigation.onOpenRelated(item, true)
                     }
                     else -> {
-                        val radius = with(density) { (if (settings.homeCardStyle == 1) 14.dp else 16.dp).toPx() }
-                        TeakOneTake.openBrowsingVideo(activity, bounds, radius, next) {
+                        TeakOneTake.openBrowsingVideo(activity, bounds, stackRadius, next) {
                             dismiss()
                             navigation.onOpenRelated(item, true)
                         }
@@ -167,7 +168,7 @@ private fun VideoBrowsingScene(
                 disc = ActivityDiscOptions(showBackgroundDisc = false),
                 slots = ActivityPageSlots(
                     bottomShade = false,
-                    overlay = { VideoActivityOverlay(layout, ui, pager, scope) },
+                    overlay = { VideoGlassSource { VideoActivityOverlay(layout, ui, pager, scope) } },
                     topOverlay = {
                         VideoBrowsingStack(
                             visible = stackVisible && canOpenStack,
@@ -192,10 +193,11 @@ private fun VideoBrowsingScene(
                     },
                 ),
             ) {
-                VideoActivityBody(isLoggedIn, settings, scene, layout, ui, pager, scope, navigation,
-                    contentBackdrop = contentBackdrop,
-                    forceAutoPlay = session.current?.forceAutoPlay == true || LocalPortraitMode.current?.directExit != null,
-                )
+                VideoGlassSource {
+                    VideoActivityBody(isLoggedIn, settings, scene, layout, ui, pager, scope, navigation, contentBackdrop = contentBackdrop,
+                        forceAutoPlay = session.current?.forceAutoPlay == true || LocalPortraitMode.current?.directExit != null,
+                    )
+                }
             }
         }
     }

@@ -70,7 +70,7 @@ internal fun FeedVideoCard(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        FeedVideoBadges(isCollection = isCollection, isCharge = isCharge)
+        FeedVideoBadges(isCollection = isCollection, isCharge = isCharge || video.isCharge)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

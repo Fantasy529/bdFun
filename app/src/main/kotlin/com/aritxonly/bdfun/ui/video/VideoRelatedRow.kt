@@ -37,7 +37,7 @@ internal fun RelatedRow(
     val oneTake = rememberOneTakeAnchor()
     val browsingTransition = LocalRelatedVideoTransition.current
     // 与搜索结果行保持一致的圆角基准。
-    val radiusPx = with(LocalDensity.current) { 10.dp.toPx() }
+    val radiusPx = with(LocalDensity.current) { com.aritxonly.teakui.teakContainerRadius(10.dp).toPx() }
     Box(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)) {
         SearchResultRow(
             video = item,

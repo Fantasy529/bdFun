@@ -78,7 +78,7 @@ internal fun GridVideoContent(
                         overflow = TextOverflow.Ellipsis,
                         style = TextStyle(
                             fontSize = 13.5.sp * gridStyle.textScale,
-                            lineHeight = 18.sp,
+                            lineHeight = gridStyle.titleLineHeightSp.sp,
                             platformStyle = PlatformTextStyle(includeFontPadding = false),
                             fontWeight = FontWeight.Normal,
                         ),
@@ -118,7 +118,7 @@ internal fun GridVideoContent(
                             maxLines = 1,
                             style = TextStyle(
                                 fontSize = 13.5.sp,
-                                lineHeight = 18.sp,
+                                lineHeight = gridStyle.titleLineHeightSp.sp,
                                 fontWeight = FontWeight.Normal,
                             ),
                         )

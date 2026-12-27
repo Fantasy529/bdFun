@@ -18,7 +18,7 @@ import com.kyant.shapes.Capsule
 @Composable
 internal fun BoxScope.VideoChargeBadge(isCharge: Boolean) {
     if (!isCharge) return
-    ChargeBadge(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp))
+    ChargeBadge(Modifier.align(Alignment.TopEnd).padding(top = VideoBadgeInset, end = VideoBadgeInset))
 }
 
 @Composable

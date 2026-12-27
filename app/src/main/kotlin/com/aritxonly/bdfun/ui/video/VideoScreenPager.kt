@@ -33,7 +33,26 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoScreenPager(
                     VideoMetadataVisuals(metadata.appearance, metadata.slots)
                 },
                 tail = rememberVideoDetailTailSlots(), comments = { pane ->
-                    VideoScreenComments(pane, scrollTop = pager.currentPage == 1)
+                    // 播放地址和详情通常同时到达。离屏评论面板让出起播这一帧，直达评论或开始滑动时立即挂载。
+                    val visited = androidx.compose.runtime.remember(pane.detail.bvid, pane.detail.aid) {
+                        androidx.compose.runtime.mutableStateOf(false)
+                    }
+                    val preload = !visited.value && pager.currentPage == 0 && !pager.isScrollInProgress &&
+                        pager.currentPageOffsetFraction == 0f && pane.root == 0L && pane.target == 0L
+                    if (!preload && !visited.value) androidx.compose.runtime.SideEffect { visited.value = true }
+                    val mounted = androidx.compose.runtime.remember(pane.detail.bvid, pane.detail.aid) {
+                        androidx.compose.runtime.mutableStateOf(false)
+                    }
+                    if (preload && !mounted.value) {
+                        androidx.compose.runtime.LaunchedEffect(mounted) {
+                            androidx.compose.runtime.withFrameNanos { }
+                            mounted.value = true
+                        }
+                    } else {
+                        androidx.compose.runtime.CompositionLocalProvider(LocalPreloadVideoComments provides preload) {
+                            VideoScreenComments(pane, scrollTop = pager.currentPage == 1)
+                        }
+                    }
                 },
             ))
     }
