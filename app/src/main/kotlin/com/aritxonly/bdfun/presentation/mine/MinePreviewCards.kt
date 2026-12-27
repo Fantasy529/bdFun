@@ -82,7 +82,9 @@ private fun MinePreviewBody(kind: MinePreviewKind, section: MinePreviewSection, 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val videoWidth = ((maxWidth - 12.dp).coerceAtLeast(0.dp) / 2).coerceAtMost(180.dp)
         val density = LocalDensity.current
-        val textHeight = with(density) { (VideoCardTitleLineHeightSp * 2 + VideoCardOwnerLineHeightSp).sp.toDp() }
+        val textHeight = with(density) {
+            VideoCardTitleLineHeightSp.sp.toDp() * 2 + 6.dp + 2.dp + maxOf(22.dp, 20.sp.toDp())
+        }
         val bodyHeight = videoWidth / (16f / 9f) + textHeight + 12.dp
         // 固定的是与实际内容相同的预留高度；字体缩放和窗口宽度仍参与尺寸计算。
         Box(Modifier.fillMaxWidth().height(bodyHeight), contentAlignment = Alignment.Center) {
@@ -135,6 +137,7 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
     val videos = androidx.compose.runtime.remember(section.entries, section.likes, history) {
         section.likes.takeIf { it.isNotEmpty() } ?: section.entries.map { it.mineVideo(history) }
     }
+    val ownerHeight = with(LocalDensity.current) { maxOf(22.dp, 20.sp.toDp()) }
     FullBleedRow(sidePadding = 16.dp, modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(section.entries, key = { index, entry -> "${entry.bvid}-$index" }) { index, entry ->
             val video = videos.getOrNull(index) ?: entry.mineVideo(history)
@@ -163,7 +166,8 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
                 Text(entry.title, Modifier.padding(start = 8.dp, end = 4.dp), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     fontSize = VideoCardTitleFontSizeSp.sp, lineHeight = VideoCardTitleLineHeightSp.sp, fontWeight = FontWeight.Normal,
                     color = MiuixTheme.colorScheme.onBackground)
-                Row(Modifier.padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 8.dp, end = 4.dp, top = 2.dp).height(ownerHeight),
+                    verticalAlignment = Alignment.CenterVertically) {
                     if (entry.author.isNotBlank()) VideoOwnerBadges(video)
                     Text(entry.author.ifBlank { com.aritxonly.bdfun.core.common.formatVideoPublishTime(entry.viewedAt) }, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontSize = VideoCardOwnerFontSizeSp.sp, lineHeight = VideoCardOwnerLineHeightSp.sp,
