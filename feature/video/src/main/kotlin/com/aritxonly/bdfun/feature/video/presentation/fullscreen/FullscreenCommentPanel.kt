@@ -41,7 +41,7 @@ internal fun FullscreenCommentPanel(
         val shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
         val origin = com.aritxonly.teakui.LocalTeakThemeMode.current == com.aritxonly.teakui.ThemeMode.Origin
         val originLight = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.background.luminance() >= .4f
-        val originFill = com.aritxonly.teakui.material.originGlassWhiteOverlay(originLight)
+        val originFill = Color.White.copy(alpha = if (originLight) .20f else .012f)
             .compositeOver(Color(0xD01A1B1D))
         Box(
             modifier = Modifier
