@@ -388,12 +388,6 @@ window.SETTINGS_CATALOG = [
         "title": "播放与解码",
         "settings": [
           {
-            "pref_name": "auto_play",
-            "type": "switch",
-            "title": "进入视频自动播放",
-            "default": true
-          },
-          {
             "pref_name": "auto_fullscreen",
             "type": "switch",
             "title": "自动全屏",
@@ -646,6 +640,19 @@ window.SETTINGS_CATALOG = [
         "title": "视频详情页",
         "settings": [
           {
+            "pref_name": "default_video_comments",
+            "type": "switch",
+            "title": "进入后默认显示评论区",
+            "subtitle": "在视频详情页默认切换到评论区",
+            "default": false
+          },
+          {
+            "pref_name": "auto_play",
+            "type": "switch",
+            "title": "进入视频自动播放",
+            "default": true
+          },
+          {
             "pref_name": "show_portrait_entry",
             "type": "switch",
             "title": "显示竖屏模式进入通道",
@@ -748,6 +755,12 @@ window.SETTINGS_CATALOG = [
                 "value": 2
               }
             ]
+          },
+          {
+            "pref_name": "dm_quick_select",
+            "type": "switch",
+            "title": "弹幕快捷选项",
+            "default": true
           },
           {
             "pref_name": "hot_danmaku",
@@ -885,6 +898,30 @@ window.SETTINGS_CATALOG = [
         "title": "动态页",
         "settings": [
           {
+            "pref_name": "dynamic_default_tab",
+            "type": "dropdown",
+            "title": "动态默认展示",
+            "default": 0,
+            "options": [
+              {
+                "title": "按分类顺序",
+                "value": 0
+              },
+              {
+                "title": "全部",
+                "value": 1
+              },
+              {
+                "title": "视频",
+                "value": 2
+              },
+              {
+                "title": "番剧",
+                "value": 3
+              }
+            ]
+          },
+          {
             "pref_name": "dynamic_update_reminder",
             "type": "switch",
             "title": "动态更新提醒",
@@ -991,6 +1028,27 @@ window.SETTINGS_CATALOG = [
             "default": false
           },
           {
+            "pref_name": "recent_likes",
+            "type": "mine_switch",
+            "title": "显示最近点赞",
+            "storage": "mine_layout",
+            "default": true
+          },
+          {
+            "pref_name": "subscriptions",
+            "type": "mine_switch",
+            "title": "显示我的订阅",
+            "storage": "mine_layout",
+            "default": true
+          },
+          {
+            "pref_name": "following",
+            "type": "mine_switch",
+            "title": "显示我的追番",
+            "storage": "mine_layout",
+            "default": true
+          },
+          {
             "pref_name": "sent_history_entry",
             "type": "switch",
             "title": "显示「我的评论与弹幕」入口",
@@ -1084,10 +1142,19 @@ window.SETTINGS_CATALOG = [
         "title": "关于",
         "settings": [
           {
-            "pref_name": "legacy_launcher_icon",
-            "type": "switch",
-            "title": "使用原版桌面图标",
-            "default": false
+            "pref_name": "launcher_icon_mode",
+            "type": "dropdown",
+            "title": "桌面图标",
+            "subtitle": "使用系统主题提供的图标，未适配时显示应用默认图标",
+            "default": "system",
+            "options": [
+              { "title": "跟随系统主题", "value": "system" },
+              { "title": "粉色", "value": "pink" },
+              { "title": "蓝色", "value": "blue" },
+              { "title": "橙色", "value": "orange" },
+              { "title": "绿色", "value": "green" },
+              { "title": "原版", "value": "legacy" }
+            ]
           },
           {
             "pref_name": "discussion",

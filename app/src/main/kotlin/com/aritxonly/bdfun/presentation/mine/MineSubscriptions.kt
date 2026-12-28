@@ -9,7 +9,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,11 +24,12 @@ import kotlinx.coroutines.launch
 import com.aritxonly.teakui.teakContainerShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 import kotlinx.coroutines.CancellationException
-import top.yukonga.miuix.kmp.basic.Text
+import androidx.compose.material3.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal data class MineSeries(val id: Long, val title: String, val cover: String, val note: String,
-    val progress: String = "", val renewal: String = "", val vip: Boolean = false)
+    val progress: String = "", val renewal: String = "", val vip: Boolean = false,
+    val premiere: String = "", val areas: String = "", val styles: String = "")
 
 internal class MineSeriesPages {
     val subscriptions = SubscriptionPages<MineSeries> { it.id }
@@ -39,7 +39,8 @@ internal class MineSeriesPages {
 internal suspend fun MineDependencies.loadSeries(mid: Long, page: Int, anime: Boolean): Pair<List<MineSeries>, Boolean> {
     if (anime) {
         val (cards, more) = following(page)
-        return cards.map { MineSeries(it.seasonId, it.title, it.cover, it.indexShow, it.watchProgress, it.renewalTime, it.vip) } to more
+        return cards.map { MineSeries(it.seasonId, it.title, it.cover, it.indexShow, it.watchProgress, it.renewalTime, it.vip,
+            it.premiere, it.areas, it.styles) } to more
     }
     val (folders, more) = subscriptions(mid, page)
     return folders.map { MineSeries(it.id, it.title, it.cover, "共 ${it.count} 个视频") } to more
@@ -108,19 +109,34 @@ internal fun MineSeriesRow(series: MineSeries, anime: Boolean, select: (MineSeri
     Row(modifier.then(anchor.modifier).clickable(interactionSource = null, indication = null) {
         if (anime) anchor.openSeason(context, series.id) { select(series) } else select(series)
     }) {
-        Box(Modifier.width(if (anime) 88.dp else 142.dp).aspectRatio(if (anime) .75f else 16f / 9f)
+        Box(Modifier.width(if (anime) BangumiRowCoverWidth else 142.dp).aspectRatio(if (anime) .75f else 16f / 9f)
             .clip(teakContainerShape()).background(MiuixTheme.colorScheme.surfaceContainerHigh)) {
             AsyncImage(rememberImageRequest(series.cover), null, Modifier.fillMaxSize(),
                 contentScale = if (anime) ContentScale.Fit else ContentScale.Crop)
             if (series.vip) BangumiVipBadge()
         }
-        Column(Modifier.weight(1f).padding(start = 10.dp, top = 3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(series.title, fontSize = VideoCardTitleFontSizeSp.sp, lineHeight = VideoCardTitleLineHeightSp.sp,
-                fontWeight = FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            for (line in listOf(series.note, series.renewal, series.progress)) {
-                if (line.isNotBlank()) Text(line, fontSize = VideoCardOwnerFontSizeSp.sp,
-                    lineHeight = VideoCardOwnerLineHeightSp.sp, fontWeight = FontWeight.Normal,
-                    color = MiuixTheme.colorScheme.onBackgroundVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val info = Modifier.weight(1f).padding(start = 10.dp)
+        if (anime) {
+            Column(info.heightIn(min = 126.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(series.title, style = VideoCardTitleStyle, color = MiuixTheme.colorScheme.onBackground,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val origin = listOf(series.premiere, series.areas).filter { it.isNotBlank() }.joinToString(" · ")
+                    if (origin.isNotBlank()) PgcNote(origin)
+                    if (series.styles.isNotBlank()) PgcNote(series.styles)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val update = listOf(series.note, series.renewal).filter { it.isNotBlank() }.joinToString(" · ")
+                    if (update.isNotBlank()) PgcNote(update, maxLines = 2)
+                    if (series.progress.isNotBlank()) PgcNote(series.progress)
+                }
+            }
+        } else {
+            Column(info.padding(top = 3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(series.title, style = VideoCardTitleStyle, color = MiuixTheme.colorScheme.onBackground,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(series.note, style = VideoCardOwnerStyle, color = MiuixTheme.colorScheme.onBackgroundVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -143,6 +159,7 @@ internal class SubscriptionPages<T>(initial: MinePageSnapshot<T>? = null, val id
     private var busy by mutableStateOf(initial == null)
     private var attempt by mutableIntStateOf(0)
     private var loadedAt = 0L
+    private var skippedEmptyPage = false
     fun refreshIfStale() {
         if (busy || completed == 0 || android.os.SystemClock.elapsedRealtime() - loadedAt < 30_000) return
         completed = 0
@@ -160,10 +177,13 @@ internal class SubscriptionPages<T>(initial: MinePageSnapshot<T>? = null, val id
                 if (page == 1) rows.clear()
                 loadedAt = android.os.SystemClock.elapsedRealtime()
                 val known = rows.mapTo(hashSetOf()) { id(it) }
-                rows.addAll(items.filter { known.add(id(it)) })
+                val added = rows.addAll(items.filter { known.add(id(it)) })
                 completed = page
-                more = hasMore
-                if (rows.isEmpty() && more) page++
+                // 自动翻页遇到服务端重复返回同一页时停止，避免页尾无限请求。
+                val skipEmpty = items.isEmpty() && (page == 1 || !skippedEmptyPage)
+                more = hasMore && (added || skipEmpty)
+                skippedEmptyPage = skipEmpty
+                if (skipEmpty && more) page++
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
@@ -176,7 +196,12 @@ internal class SubscriptionPages<T>(initial: MinePageSnapshot<T>? = null, val id
         when {
             busy -> Text("加载中…", Modifier.padding(16.dp))
             failed -> FooterAction("加载失败，点击重试") { attempt++ }
-            more -> FooterAction("加载更多") { if (!busy) { busy = true; page++ } }
+            more -> LaunchedEffect(page) {
+                if (!busy && !failed && page == completed) {
+                    busy = true
+                    page++
+                }
+            }
             rows.isEmpty() -> Text(empty, Modifier.padding(16.dp))
         }
     }

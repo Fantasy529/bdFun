@@ -24,6 +24,23 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoScreenPager(
         onPage = actions::switchPage,
         onRelated = onRelated,
         onToggleSeasonFavorite = actions::toggleSeasonFavorite,
+        onCollectionPage = { episode ->
+            page.dependencies.queue.chooseVideoCollection()
+            actions.switchPage(episode)
+        },
+        onLocalItem = { item ->
+            page.dependencies.queue.chooseSource(item.bvid)
+            // 跨稿件选集不会新建浏览记录。选回入口稿件时，复用当前播放器切回去。
+            if (item.bvid != content.selection.bvid) {
+                val original = content.read.detail?.episodes?.firstOrNull {
+                    it.bvid == item.bvid && item.bvid == request.video.bvid
+                }
+                if (original == null) onRelated(item)
+                else actions.switchPage(com.aritxonly.bdfun.core.model.video.VideoPage(
+                    original.cid, 1, original.title, original.duration,
+                ))
+            }
+        },
     )
     androidx.compose.runtime.CompositionLocalProvider(LocalCollectionPlaying provides pageUi.playing) {
         VideoDetailContentPager(request, presentation, pager, inlineLayout, pageUi, description,

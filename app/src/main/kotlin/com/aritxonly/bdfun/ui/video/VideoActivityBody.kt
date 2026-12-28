@@ -45,6 +45,7 @@ internal fun VideoActivityBody(
     val loadedVideo = scene.video
     val commentRequest = scene.commentRequest
     BindVideoDetailScrollTop(pageFullscreen, pager)
+    val portraitFeed = LocalPortraitMode.current?.active == true
     var comments by ui.comments
     // 默认清晰度按「打开这个视频时」的网络二选一：网络类型只随 bvid 变化读一次，
     // 避免组合期反复访问系统网络接口；设置值本身仍参与观察，改完后新打开的视频即时生效。
@@ -84,8 +85,12 @@ internal fun VideoActivityBody(
             ),
             events = com.aritxonly.bdfun.ui.VideoScreenEvents(
                 onOpenComments = {
-                    if (paneLayout.isSplit) scope.launch { pager.animateScrollToPage(1, animationSpec = PageClickSpec) }
-                    else comments = it
+                    // 横屏全屏由播放器打开侧栏，独立竖屏流仍使用原来的评论浮层。
+                    if (portraitFeed && !paneLayout.isSplit) comments = it
+                    else {
+                        comments = null
+                        scope.launch { pager.animateScrollToPage(1, animationSpec = PageClickSpec) }
+                    }
                 },
                 onBack = navigation.onBack,
                 onPlayRelated = { navigation.onOpenRelated(it, true) },

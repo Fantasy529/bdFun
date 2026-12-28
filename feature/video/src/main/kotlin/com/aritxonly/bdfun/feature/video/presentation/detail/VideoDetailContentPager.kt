@@ -82,10 +82,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.videoScreenTail(
             !content.interaction.seasonFavBusy && (!content.loggedIn || content.interaction.seasonFav != null),
             actions.onToggleSeasonFavorite, pgc = detail.isPgc)
     } else null
-    videoLocalCollection(content.read.localItems, content.read.localTitle, detail, metaReady, tailSlots, maxSheetHeight, actions.onRelated)
+    videoLocalCollection(content.read.localItems, content.read.localTitle, detail, metaReady, tailSlots, maxSheetHeight, actions.onLocalItem)
     videoDetailTail(detail, metaReady, currentCid, error, related,
         textColor, actions.onPage,
-        onRelated = actions.onRelated, slots = tailSlots, maxSheetHeight = maxSheetHeight, subscription = subscription)
+        onRelated = actions.onRelated, slots = tailSlots, maxSheetHeight = maxSheetHeight, subscription = subscription,
+        onCollectionPage = actions.onCollectionPage)
 }
 
 @Composable

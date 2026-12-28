@@ -17,4 +17,7 @@ data class BangumiCard(
     val subtitle: String = "",
     val watchProgress: String = "",
     val renewalTime: String = "",
+    val premiere: String = "",
+    val areas: String = "",
+    val styles: String = "",
 )

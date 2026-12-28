@@ -79,7 +79,11 @@ class HomeFeedStateHolderTest {
         val state = HomeFeedStateHolder(feed, videoRepository).apply { refreshLimit = 10 }
         state.ensureLoaded()
         assertEquals(10, state.state.value.videos.size)
-        state.refresh()
+        val refresh = launch(start = CoroutineStart.UNDISPATCHED) { state.refresh() }
+        assertTrue(state.state.value.refreshing)
+        assertEquals(10, state.state.value.videos.size)
+        refresh.join()
+        assertFalse(state.state.value.refreshing)
         assertEquals(20, state.state.value.videos.size)
         assertEquals("v11", state.state.value.videos.first().bvid)
         assertEquals(listOf(1), feed.requests)

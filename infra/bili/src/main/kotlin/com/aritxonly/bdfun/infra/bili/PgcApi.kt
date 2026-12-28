@@ -91,7 +91,18 @@ internal suspend fun BiliApiContext.pgcTimeline(types: Int): List<BangumiCard> =
         }.getOrDefault(emptyList())
     }
 
-private fun JSONObject.toBangumiCard(): BangumiCard? {
+private fun JSONObject.labels(key: String): String {
+    val array = optJSONArray(key) ?: return ""
+    return (0 until array.length()).mapNotNull { i ->
+        when (val value = array.opt(i)) {
+            is JSONObject -> value.optString("name")
+            is String -> value
+            else -> null
+        }?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+    }.distinct().joinToString(" / ")
+}
+
+internal fun JSONObject.toBangumiCard(): BangumiCard? {
     val seasonId = optLong("season_id", 0L).takeIf { it > 0L } ?: return null
     val badge = optString("badge").orEmpty()
     return BangumiCard(
@@ -112,6 +123,13 @@ private fun JSONObject.toBangumiCard(): BangumiCard? {
         },
         vip = badge.contains("会员"),
         badge = badge.trim(),
+        premiere = optJSONObject("publish")?.let { publish ->
+            listOf("pub_time_show", "release_date_show", "release_date").firstNotNullOfOrNull { key ->
+                publish.optString(key).takeIf { it.isNotBlank() && it != "null" }
+            }
+        }.orEmpty(),
+        areas = labels("areas"),
+        styles = labels("styles"),
         watchProgress = optString("progress").takeUnless { it == "null" }.orEmpty(),
         renewalTime = optString("renewal_time").takeIf { it != "null" && optInt("is_finish", -1) == 0 }.orEmpty(),
     )

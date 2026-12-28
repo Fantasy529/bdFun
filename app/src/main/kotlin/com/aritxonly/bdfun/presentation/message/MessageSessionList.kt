@@ -36,7 +36,9 @@ internal fun MessageSessionList(
     menu: MessageSessionMenuStateHolder,
     events: MessageScreenEvents,
     onLoad: () -> Unit,
+    readOnOpen: (com.aritxonly.bdfun.core.model.message.MessageSession) -> Unit,
     title: String = "消息", pageType: Int = 1, onRefresh: () -> Unit = {},
+    onOpenInbox: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val navigation = LocalMessageNavigation.current
@@ -88,8 +90,14 @@ internal fun MessageSessionList(
                         .background(if (navigation?.selectedSessionId == session.id) com.aritxonly.bdfun.AppAccent.copy(alpha = .12f)
                             else androidx.compose.ui.graphics.Color.Transparent)) {
                         SessionRow(session, onClick = {
+                            // 聚合入口与只有红点的系统通知不一定有可确认的聊天消息序号。
+                            if (session.preferences.pageType != null || session.isSystem ||
+                                (session.talkerId > 0L && session.preferences.unreadDot)) readOnOpen(session)
                             when {
-                                session.preferences.pageType != null -> openRoute(com.aritxonly.bdfun.core.navigation.Route.MessageInbox(session.preferences.pageType!!, session.name))
+                                session.preferences.pageType != null -> {
+                                    onOpenInbox(session.preferences.pageType!!)
+                                    openRoute(com.aritxonly.bdfun.core.navigation.Route.MessageInbox(session.preferences.pageType!!, session.name))
+                                }
                                 session.isSystem -> navigation?.feed?.invoke(MessageFeedKind.System, 0) ?: com.aritxonly.bdfun.navigateToMessageFeed(context, "system")
                                 session.talkerId > 0L -> openRoute(session.chatRoute())
                                 else -> context.showToast("该类型会话暂不支持打开")

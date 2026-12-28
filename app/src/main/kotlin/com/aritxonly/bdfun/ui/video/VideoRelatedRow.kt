@@ -32,6 +32,7 @@ internal fun RelatedRow(
     animateOpen: Boolean = true,
     fromPlaybackEnd: Boolean = false,
     isSubmission: Boolean = false,
+    history: com.aritxonly.bdfun.feature.library.application.HistoryProgress? = null,
 ) {
     val context = LocalContext.current
     val oneTake = rememberOneTakeAnchor()
@@ -49,10 +50,10 @@ internal fun RelatedRow(
                 }
             },
             modifier = oneTake.modifier,
-            // 投稿页将日期放在作者行；相关推荐放在播放量行。
+            // 投稿日期单列，底部留给播放量和弹幕数。
             showDate = metaLabel == null,
             metaLabel = metaLabel,
-            coverOptions = SearchCoverOptions(isSubmission = isSubmission),
+            coverOptions = SearchCoverOptions(isSubmission = isSubmission, history = history),
         )
     }
 }

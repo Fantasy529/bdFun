@@ -19,7 +19,10 @@ internal class AppearanceSettingsStateHolder(
         }
 
     private val bottomBarRaiseState = stateCell("bottomBarRaiseState", prefs.getBoolean("bottom_bar_raise", false))
-    private val legacyLauncherIconState = stateCell("legacyLauncherIconState", prefs.getBoolean("legacy_launcher_icon", false))
+    private val launcherIconModeState = stateCell(
+        "launcherIconModeState",
+        LauncherIconModes.normalize(prefs.getString("launcher_icon_mode", null)),
+    )
 
     private val darkModeState = stateCell("darkModeState", prefs.getInt("dark_mode", 0))
     private val colorStyleState = stateCell("colorStyleState", prefs.readColorStyle())
@@ -54,6 +57,15 @@ internal class AppearanceSettingsStateHolder(
             val normalized = HomeChannelPolicy.normalizeOrder(value)
             homeChannelOrderState.value = normalized
             prefs.edit().putString("home_channel_order", normalized.joinToString(",")).apply()
+        }
+
+    private val dynamicDefaultTabState = stateCell("dynamicDefaultTabState", prefs.getInt("dynamic_default_tab", 0).coerceIn(0, 3))
+    override var dynamicDefaultTab: Int
+        get() = dynamicDefaultTabState.value
+        set(value) {
+            val normalized = value.coerceIn(0, 3)
+            dynamicDefaultTabState.value = normalized
+            prefs.edit().putInt("dynamic_default_tab", normalized).apply()
         }
 
     private val dynamicFeedTabsState = stateCell(
@@ -212,11 +224,12 @@ internal class AppearanceSettingsStateHolder(
             bottomBarRaiseState.value = value
             prefs.edit().putBoolean("bottom_bar_raise", value).apply()
         }
-    override var legacyLauncherIcon: Boolean
-        get() = legacyLauncherIconState.value
+    override var launcherIconMode: String
+        get() = launcherIconModeState.value
         set(value) {
-            legacyLauncherIconState.value = value
-            prefs.edit().putBoolean("legacy_launcher_icon", value).apply()
+            val normalized = LauncherIconModes.normalize(value)
+            launcherIconModeState.value = normalized
+            prefs.edit().putString("launcher_icon_mode", normalized).apply()
         }
 
     override var animationsEnabled: Boolean

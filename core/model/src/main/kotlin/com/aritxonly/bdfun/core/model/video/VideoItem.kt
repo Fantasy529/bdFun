@@ -47,4 +47,7 @@ data class VideoItemExtras(
     val recommendationEpisodeId: Long = 0L,
     /** 列表接口下发的画面宽高（已按 rotate 归一化）；缺失为 0，进详情页可先按它排竖屏布局。 */
     val videoDimension: VideoDimension = VideoDimension(),
+    /** 仅供投稿封面展示，不参与播放器续播定位。 */
+    val submissionProgress: Float? = null,
+    val lastSubmission: Boolean = false,
 )

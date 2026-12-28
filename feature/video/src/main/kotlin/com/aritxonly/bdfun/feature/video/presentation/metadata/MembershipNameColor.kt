@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.aritxonly.bdfun.core.domain.MembershipRepository
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 val LocalMembership = staticCompositionLocalOf<MembershipRepository?> { null }
@@ -23,10 +23,13 @@ fun membershipNameColor(mid: Long, normal: Color, known: Boolean? = null): Color
     var active by remember(repository, mid) { mutableStateOf(repository.cached(mid)) }
     LaunchedEffect(repository, mid) {
         if (active == null) {
-            // 跳过快速滚过的列表项。移出组合时取消等待和排队中的请求。
-            delay(250)
-            active = repository.isVip(mid)
+            // 未知时只占位。超时或接口无结果则本次固定为普通色，不再二次变色。
+            active = withTimeoutOrNull(1500L) { repository.isVip(mid) } ?: false
         }
     }
-    return if (active == true) primary else normal
+    return when (active) {
+        true -> primary
+        false -> normal
+        null -> Color.Transparent
+    }
 }

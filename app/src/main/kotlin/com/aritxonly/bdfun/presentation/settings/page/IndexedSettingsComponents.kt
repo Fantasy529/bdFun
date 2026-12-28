@@ -42,6 +42,10 @@ internal fun IndexedSettingComponent(entry: Setting, value: SettingValue?, runti
 @Composable
 private fun IndexedDropdown(entry: Setting, value: SettingValue, runtime: SettingsPageRuntime,
     controller: IndexedSettingsStateHolder) {
+    if (entry.prefName == "launcher_icon_mode") {
+        LauncherIconSetting(entry, value, runtime, controller)
+        return
+    }
     val description = if (entry.prefName == "decoder_mode") when ((value as? SettingValue.Number)?.value) {
         1 -> "优先硬件解码，失败时自动回退"
         2 -> "只使用软件解码，兼容性优先"
@@ -104,7 +108,7 @@ private fun MineIndexedSwitch(entry: Setting, runtime: SettingsPageRuntime) {
     }
 }
 
-private fun updateIndexedSetting(controller: IndexedSettingsStateHolder, runtime: SettingsPageRuntime,
+internal fun updateIndexedSetting(controller: IndexedSettingsStateHolder, runtime: SettingsPageRuntime,
     key: String, value: SettingValue) {
     val result = controller.update(key, value)
     if (result is SettingUpdate.Rejected) runtime.navigation.onNotify(result.reason)

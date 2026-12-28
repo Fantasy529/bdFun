@@ -152,6 +152,10 @@ internal class VideoFullscreenActionBindings(
 
     private val onPageSelected: (VideoPage) -> Unit = { page ->
         touch()
+        val start = fullscreenInfo.collectionStartIndex
+        if (start >= 0 && fullscreenInfo.pages.indexOfFirst { it.cid == page.cid } >= start) {
+            VideoPageBus.dependencies.queue.chooseVideoCollection()
+        }
         actions.transport.onPageSelected(page)
     }
 

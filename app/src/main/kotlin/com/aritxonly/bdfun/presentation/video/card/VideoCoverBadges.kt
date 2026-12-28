@@ -36,9 +36,9 @@ internal fun BoxScope.VideoCoverBadges(video: VideoItem, topPadding: Dp = VideoB
         labels.forEach { label ->
             RoleBadge(
                 text = label,
-                color = Color(0xFFFF8A00),
+                color = VideoBadgeBackground,
                 modifier = Modifier.widthIn(max = 100.dp),
-                backgroundAlpha = 0.65f,
+                backgroundAlpha = VideoBadgeBackground.alpha,
                 textColor = Color.White,
             )
         }

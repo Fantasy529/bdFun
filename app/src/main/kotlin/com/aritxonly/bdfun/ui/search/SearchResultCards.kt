@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,8 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,7 +75,7 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = user.name,
-                color = membershipNameColor(user.mid, colors.onBackground),
+                color = membershipNameColor(user.mid, colors.onBackground, user.vip),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 lineHeight = 17.sp,
@@ -161,6 +160,7 @@ internal fun SearchResultRow(
     ) {
         SearchVideoCover(
             video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history,
+            submissionProgress = video.extras.submissionProgress.takeIf { coverOptions.isSubmission },
         )
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f).heightIn(min = coverHeight)) {
@@ -171,7 +171,8 @@ internal fun SearchResultRow(
             if (onMoreClick != null || morph.state != null) {
                 VideoCardMoreButton(
                     onClick = { onMoreClick?.invoke(bounds.value) },
-                    modifier = Modifier.align(Alignment.BottomEnd),
+                    // 24dp 热区保持不变，图标中心对齐底部 14sp 作者行。
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(y = 5.dp),
                     morphState = morph.state,
                     onMorphTrigger = morph.open,
                     morphAutoOpen = false,
@@ -209,9 +210,7 @@ private fun SearchResultInfo(
             Text(
                 text = video.title,
                 color = colors.onBackground,
-                fontSize = VideoCardTitleFontSizeSp.sp,
-                lineHeight = VideoCardTitleLineHeightSp.sp,
-                fontWeight = FontWeight.Normal,
+                style = VideoCardTitleStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -219,9 +218,11 @@ private fun SearchResultInfo(
             val label = metaLabel ?: if ((showDate || viewedAt > 0L) && timestamp > 0L)
                 if (viewedAt > 0L) com.aritxonly.bdfun.core.common.formatViewedAt(timestamp)
                 else com.aritxonly.bdfun.core.common.formatVideoPublishTime(timestamp) else ""
-            VideoRowStats(label, if (viewedAt > 0L) 0L else video.play)
+            VideoRowStats(label, if (isSubmission || viewedAt > 0L) 0L else video.play)
         }
-        if (!isSubmission && metaLabel.isNullOrBlank() && video.ownerName.isNotBlank()) {
+        if (isSubmission) {
+            SubmissionStats(video.play, video.danmaku, Modifier.padding(end = if (hasMore) 24.dp else 0.dp))
+        } else if (metaLabel.isNullOrBlank() && video.ownerName.isNotBlank()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -233,9 +234,7 @@ private fun SearchResultInfo(
                 if (viewedAt > 0L && video.recommendationEpisodeId > 0L) RoleBadge("剧名") else UpBadge()
                 Spacer(Modifier.width(5.dp))
                 Text(video.ownerName, color = colors.onBackgroundVariant,
-                    fontSize = VideoCardOwnerFontSizeSp.sp, lineHeight = VideoCardOwnerLineHeightSp.sp,
-                    fontWeight = FontWeight.Normal,
-                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                    style = VideoCardOwnerStyle,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -249,6 +248,7 @@ internal fun SearchVideoCover(
     coverHeight: androidx.compose.ui.unit.Dp,
     onCoverColor: ((Color) -> Unit)? = null,
     historyProgress: com.aritxonly.bdfun.feature.library.application.HistoryProgress? = null,
+    submissionProgress: Float? = null,
 ) {
     val colors = MiuixTheme.colorScheme
     Box(
@@ -275,6 +275,11 @@ internal fun SearchVideoCover(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
         )
+        if (submissionProgress != null && historyProgress == null) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.54f)), contentAlignment = Alignment.Center) {
+                Text("上次观看", color = Color.White, fontSize = 13.sp)
+            }
+        }
         val time = historyProgress?.label ?: if (video.duration > 0) formatDuration(video.duration) else null
         if (time != null) {
             Text(
@@ -288,7 +293,7 @@ internal fun SearchVideoCover(
             )
         }
         VideoChargeBadge(video.isCharge)
-        historyProgress?.fraction?.let { fraction ->
+        (historyProgress?.fraction ?: submissionProgress)?.let { fraction ->
             HistoryCoverProgress(fraction, Modifier.align(Alignment.BottomStart))
         }
     }

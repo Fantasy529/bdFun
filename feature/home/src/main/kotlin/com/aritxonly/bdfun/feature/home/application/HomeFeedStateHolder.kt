@@ -175,7 +175,12 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
         mutable.update { it.copy(refreshing = true, loadingMore = false, error = null, loadMoreError = null, filteredPage = false, empty = false) }
         try {
             val pending = remainder.filter(exclusions::accepts)
-            val result = if (pending.isEmpty()) recommendations(1) else Outcome.Success(Batch(pending, false))
+            val result = if (pending.isEmpty()) recommendations(1) else {
+                // 仅手动刷新消费上批余量时留出反馈时间，首屏和网络请求不额外等待。
+                kotlinx.coroutines.delay(400)
+                if (!current(ticket, mode)) return
+                Outcome.Success(Batch(pending.filter(exclusions::accepts), false))
+            }
             when (result) {
                 is Outcome.Failure -> if (current(ticket, mode)) mutable.update { it.copy(error = result.error) }
                 is Outcome.Success -> if (current(ticket, mode)) {

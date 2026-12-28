@@ -19,6 +19,10 @@ data class PlaybackSnapshot(
     /** 解码后的视频画面尺寸；0 表示尚未就绪，用于把覆盖层限制在真实画面内。 */
     val videoWidth: Int = 0, val videoHeight: Int = 0,
 )
+/** 自动恢复才检查此条件，用户手动点播放仍允许从头重播。 */
+fun PlaybackSnapshot.canResumeAfterInterruption(): Boolean =
+    !ended && !playWhenReady && (phase == PlaybackPhase.Ready || phase == PlaybackPhase.Buffering)
+
 data class PlaybackSource(
     val videoUrl: String, val audioUrl: String? = null,
     val headers: Map<String, String> = emptyMap(), val userAgent: String,

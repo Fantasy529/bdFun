@@ -79,6 +79,10 @@ class Media3PlaybackController(
             if (isPlaying) mutableState.value = mutableState.value.copy(ended = false)
             listeners.forEach { it.onPlayingChanged(isPlaying) }
         }
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // 耳机在缓冲期间发出的暂停不一定触发 onIsPlayingChanged。
+            refresh()
+        }
         override fun onPlaybackStateChanged(playbackState: Int) {
             refresh()
             listeners.forEach { it.onPhaseChanged(mutableState.value.phase) }
@@ -233,12 +237,9 @@ class Media3PlaybackController(
         val track = dash.videoTracks.firstOrNull { it.id == dash.videoQualityId } ?: return
         if (track.width <= 0 || track.height <= 0) return
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             .setMaxVideoSize(track.width, track.height)
-            .apply {
-                if (track.bandwidth > 0) {
-                    setMaxVideoBitrate(track.bandwidth.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-                }
-            }
+            .setMaxVideoBitrate(if (track.bandwidth > 0) track.bandwidth.coerceAtMost(Int.MAX_VALUE.toLong()).toInt() else Int.MAX_VALUE)
             .build()
     }
     /**
@@ -266,18 +267,22 @@ class Media3PlaybackController(
     /** 鍦ㄥ綋鍓?TrackGroup 閲屾壘鍒扮洰鏍囨。浣嶅苟閿佸畾锛涢煶棰戠粍涓嶇銆?*/
     private fun applyDashVideoQuality(qualityId: Int): Boolean {
         val track = dashTracks.firstOrNull { it.id == qualityId } ?: return false
-        val group = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO } ?: return false
-        val index = (0 until group.length).indexOfFirst { i ->
-            val format = group.getTrackFormat(i)
-            format.id == qualityId.toString() ||
-                (format.width == track.width && format.height == track.height &&
-                    (track.bandwidth <= 0 || format.bitrate.toLong() == track.bandwidth))
+        val groups = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+        // 不同编码可能被 Media3 分到不同轨道组。先跨组精确匹配，再回退到尺寸和码率。
+        fun findTrack(matches: (androidx.media3.common.Format) -> Boolean) = groups.firstNotNullOfOrNull { group ->
+            (0 until group.length).firstOrNull { matches(group.getTrackFormat(it)) }?.let { group to it }
         }
-        if (index < 0) return false
+        val (group, index) = findTrack { it.id == qualityId.toString() }
+            ?: findTrack { it.width == track.width && it.height == track.height &&
+                (track.bandwidth <= 0 || it.bitrate.toLong() == track.bandwidth) }
+            ?: return false
         pendingDashQuality = null
         dashQuality = qualityId
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoHandoff.primaryVideoEnabled)
+            // 首帧的默认分辨率和码率上限只用于选轨之前，不能继续限制后续手动升档。
+            .clearVideoSizeConstraints()
+            .setMaxVideoBitrate(Int.MAX_VALUE)
             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
             .build()
         return true
@@ -331,6 +336,12 @@ class Media3PlaybackController(
         if (released) return
         // ExoPlayer 鍋滃湪 Ended 鏃?playWhenReady 浠嶆槸 true锛屽崟鍙?play() 鏄┖鎿嶄綔锛?
         // 蹇呴』鍏堝洖鍒拌捣鐐癸紝鐢ㄦ埛鐐规挱鏀炬墠鐪熺殑鑳介噸鐪嬶紙鎷栬繘搴︽潯鑳介噸鎾氨鏄繖涓師鍥狅級銆?
+        if (player.playbackState == Player.STATE_IDLE && player.playerError != null &&
+            player.currentMediaItem != null && lastSource != null) {
+            // 长暂停后连接失效，显式播放时从当前位置恢复，并撤销还没执行的定时重试。
+            retryJob?.cancel()
+            player.prepare()
+        }
         playbackRestartPositionMs(player.playbackState == Player.STATE_ENDED)?.let {
             player.seekTo(it)
             // seek 涔嬪悗鍒?Ready 涔嬮棿 phase 浠嶆槸 Ended锛屻€屾挱鏀惧畬鎴愩€嶄細澶氭寕涓€浼氬効锛岃繖閲岀洿鎺ユ敹鎺夈€?

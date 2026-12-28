@@ -42,7 +42,7 @@ internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com
             interaction.followed, content.upFollowers, content.upVideos, interaction.mutual,
         ),
         palette = VideoAuthorPalette(
-            membershipNameColor(content.detail?.ownerMid ?: content.video.ownerMid, colors.onBackground),
+            membershipNameColor(content.detail?.ownerMid?.takeIf { it > 0L } ?: content.video.ownerMid, colors.onBackground),
             colors.onBackgroundVariant,
             colors.surfaceContainerHigh, appearance.accentColor),
         avatar = slots.avatar,

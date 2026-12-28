@@ -12,6 +12,11 @@ import com.aritxonly.bdfun.input.setContent
 import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import androidx.activity.viewModels
+import androidx.compose.ui.platform.compositionContext
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import androidx.compose.ui.platform.AndroidUiDispatcher
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.PausableMonotonicFrameClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -289,6 +294,7 @@ open class VideoActivity : OneTakeActivity() {
     }
 
     override fun onDestroy() {
+        motionClock?.resume()
         if (isFinishing) discardTransitionParents()
         AppGraph.pictureInPicturePages.exit(this)
         // 会话内切片保留视频缓存，退出页面时关闭当前缓存句柄。
@@ -323,6 +329,12 @@ open class VideoActivity : OneTakeActivity() {
                     "reqOri=$requestedOrientation",
             )
         }
+    }
+
+    private var motionClock: PausableMonotonicFrameClock? = null
+
+    internal fun holdDetailUpdates() {
+        motionClock?.pause()
     }
 
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -360,6 +372,31 @@ open class VideoActivity : OneTakeActivity() {
             finishForMissingRoute("视频标识")
             return
         }
+        // 只在已有卡片快照的普通入口合并重组，评论定位、直接竖屏与缺少快照的入口按原时序加载。
+        val transitionReady = androidx.compose.runtime.mutableStateOf(
+            !oneTakeRunning || route?.snapshot == null || this is PortraitFeedActivity ||
+                route.commentRoot > 0L || route.commentTarget > 0L || settings.defaultVideoComments
+        )
+        if (oneTakeRunning) {
+            // 使用原来的生命周期和主线程调度器。首帧照常组合，数据请求继续运行，
+            // 转场用原生 View 变换首帧，避免每次数据返回都触发整页重新布局。
+            val content = findViewById<android.view.ViewGroup>(android.R.id.content)
+            val dispatcher = AndroidUiDispatcher.CurrentThread
+            val clock = PausableMonotonicFrameClock(checkNotNull(dispatcher[MonotonicFrameClock]))
+            content.compositionContext = content.createLifecycleAwareWindowRecomposer(dispatcher + clock, lifecycle)
+            if (!transitionReady.value) {
+                clock.pause()
+                afterOneTake {
+                    if (!returningToAnchor && !isFinishing && !isDestroyed) {
+                        clock.resume()
+                        content.postOnAnimation {
+                            if (!isFinishing && !isDestroyed && !returningToAnchor) transitionReady.value = true
+                        }
+                    }
+                }
+            }
+            motionClock = clock
+        }
         setContent {
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
             val morphMenu = androidx.compose.runtime.remember {
@@ -368,6 +405,7 @@ open class VideoActivity : OneTakeActivity() {
             // 相关推荐复用搜索结果的视频行，也走同一套省略号/长按形变菜单。
             // 处理器必须在 LocalTeakMorphMenu 提供之后创建，否则读不到宿主、省略号不会出现。
             androidx.compose.runtime.CompositionLocalProvider(LocalVideoPageState provides pageState,
+                com.aritxonly.bdfun.ui.LocalVideoTransitionReady provides transitionReady.value,
                 com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
                 com.aritxonly.teakui.navigation.LocalTeakMorphMenu provides morphMenu,
                 com.aritxonly.bdfun.ui.LocalRichTextDependencies provides AppGraph.richTextDependencies) {

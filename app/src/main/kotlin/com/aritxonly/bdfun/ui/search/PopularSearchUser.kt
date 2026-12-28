@@ -59,7 +59,7 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(user.name, color = membershipNameColor(user.mid, colors.onBackground), fontSize = 14.sp, lineHeight = 17.sp,
+                    Text(user.name, color = membershipNameColor(user.mid, colors.onBackground, user.vip), fontSize = 14.sp, lineHeight = 17.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (user.level in 1..6) {
                         Spacer(Modifier.width(4.dp))

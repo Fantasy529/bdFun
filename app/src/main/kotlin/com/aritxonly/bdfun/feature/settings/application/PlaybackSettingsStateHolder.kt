@@ -26,6 +26,13 @@ internal class PlaybackSettingsStateHolder(
     private val qualitySettings = PlaybackQualitySettings(prefs) { key, initial -> stateCell(key, initial) }
     private val lowPowerState = stateCell("lowPowerState", prefs.getBoolean("low_power", false))
     private val autoRotateState = stateCell("autoRotateState", prefs.getBoolean("auto_rotate", true))
+    private val defaultVideoCommentsState = stateCell("defaultVideoCommentsState", prefs.getBoolean("default_video_comments", false))
+    override var defaultVideoComments: Boolean
+        get() = defaultVideoCommentsState.value
+        set(value) {
+            defaultVideoCommentsState.value = value
+            prefs.edit().putBoolean("default_video_comments", value).apply()
+        }
     private val portraitEntryState = stateCell("portraitEntryState", prefs.getBoolean("show_portrait_entry", true))
     override var showPortraitEntry: Boolean
         get() = portraitEntryState.value
