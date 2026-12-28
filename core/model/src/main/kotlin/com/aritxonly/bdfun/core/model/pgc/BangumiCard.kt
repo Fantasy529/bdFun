@@ -17,6 +17,15 @@ data class BangumiCard(
     val subtitle: String = "",
     val watchProgress: String = "",
     val renewalTime: String = "",
+    val searchMeta: BangumiSearchMeta = BangumiSearchMeta(),
+) {
+    val premiere: String get() = searchMeta.premiere
+    val areas: String get() = searchMeta.areas
+    val styles: String get() = searchMeta.styles
+}
+
+/** 搜索/追番卡片可选的展示元信息，与核心字段分组避免主构造器继续膨胀。 */
+data class BangumiSearchMeta(
     val premiere: String = "",
     val areas: String = "",
     val styles: String = "",

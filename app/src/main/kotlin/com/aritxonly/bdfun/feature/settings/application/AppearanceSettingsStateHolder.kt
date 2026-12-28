@@ -23,16 +23,12 @@ internal class AppearanceSettingsStateHolder(
         "launcherIconModeState",
         LauncherIconModes.normalize(prefs.getString("launcher_icon_mode", null)),
     )
-
     private val darkModeState = stateCell("darkModeState", prefs.getInt("dark_mode", 0))
     private val colorStyleState = stateCell("colorStyleState", prefs.readColorStyle())
-
     private val designStyleState = stateCell("designStyleState", prefs.getInt("design_style", 0).takeIf { it in 0..3 } ?: 0)
-
     /** 界面风格：0 官方，1 经典，2 HyperOS 4（底部搜索）。 */
     private val interfaceStyleState = stateCell("interfaceStyleState", prefs.getInt("interface_style", 2))
     /** 首页卡片样式：0 = 双排小卡，1 = 大卡（动态页视频卡同款）。 */
-
     private val homeChannelsState = stateCell("homeChannelsState",
         HomeChannelPolicy.normalize(prefs.getStringSet("home_channels", null) ?: HomeChannelPolicy.defaults))
     override var homeChannels: Set<String>
@@ -42,7 +38,6 @@ internal class AppearanceSettingsStateHolder(
             homeChannelsState.value = normalized
             prefs.edit().putStringSet("home_channels", normalized).apply()
         }
-
     private val homeChannelOrderState = stateCell(
         "homeChannelOrderState",
         HomeChannelPolicy.normalizeOrder(
@@ -58,7 +53,6 @@ internal class AppearanceSettingsStateHolder(
             homeChannelOrderState.value = normalized
             prefs.edit().putString("home_channel_order", normalized.joinToString(",")).apply()
         }
-
     private val dynamicDefaultTabState = stateCell("dynamicDefaultTabState", prefs.getInt("dynamic_default_tab", 0).coerceIn(0, 3))
     override var dynamicDefaultTab: Int
         get() = dynamicDefaultTabState.value
@@ -67,7 +61,6 @@ internal class AppearanceSettingsStateHolder(
             dynamicDefaultTabState.value = normalized
             prefs.edit().putInt("dynamic_default_tab", normalized).apply()
         }
-
     private val dynamicFeedTabsState = stateCell(
         "dynamicFeedTabsState",
         DynamicTabPolicy.normalize(
@@ -404,5 +397,4 @@ internal class AppearanceSettingsStateHolder(
             prefs.edit().putBoolean("blur_pending", false).apply()
         }
     }
-
 }

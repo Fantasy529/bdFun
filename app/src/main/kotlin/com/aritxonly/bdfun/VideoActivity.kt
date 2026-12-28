@@ -12,10 +12,6 @@ import com.aritxonly.bdfun.input.setContent
 import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import androidx.activity.viewModels
-import androidx.compose.ui.platform.compositionContext
-import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
-import androidx.compose.ui.platform.AndroidUiDispatcher
-import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.PausableMonotonicFrameClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -219,7 +215,6 @@ open class VideoActivity : OneTakeActivity() {
 
         }
     }
-
     override fun onPause() {
         window.releaseVideoBrightness()
         // 在窗口仍可见的 onPause 启动，避免等 onStop 后触发后台启动限制。
@@ -232,16 +227,13 @@ open class VideoActivity : OneTakeActivity() {
         super.onPause()
         stopOrientationTracking()
     }
-
     /** 退出视频：若设置选择「画中画」，先进入系统画中画；否则正常关闭并交给唱片。 */
     private fun exitVideoPage() = applyVideoExitPlayback { VideoPageBus.pauseFor(this) }
-
     /** 后台播放开启「默认画中画」时，用户离开 App 自动进画中画；退出视频页不触发。 */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         tryEnterBackgroundPip()
     }
-
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         window.releaseVideoBrightness()
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
@@ -260,7 +252,6 @@ open class VideoActivity : OneTakeActivity() {
             closePictureInPicturePage(removeTask = true)
         }
     }
-
     /**
      * 关闭画中画页面：先取消离开时登记的唱片交接并暂停，再结束页面。
      * 不取消交接的话，页面销毁时播放器会被交给唱片，声音继续（关闭小窗后仍在播 / 与新视频叠在一起）。
@@ -278,7 +269,6 @@ open class VideoActivity : OneTakeActivity() {
             if (removeTask) finishAndRemoveTask() else finishWithoutOneTake()
         }
     }
-
     override fun onStop() {
         // 后台播放可保留播放器组合，窗口不可见时仍需归还亮度。
         window.releaseVideoBrightness()
@@ -292,7 +282,6 @@ open class VideoActivity : OneTakeActivity() {
         }
         super.onStop()
     }
-
     override fun onDestroy() {
         motionClock?.resume()
         if (isFinishing) discardTransitionParents()
@@ -301,7 +290,6 @@ open class VideoActivity : OneTakeActivity() {
         pageState.readCache.close(if (isFinishing) VideoPageBus.currentBvid else null)
         super.onDestroy()
     }
-
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
@@ -311,11 +299,9 @@ open class VideoActivity : OneTakeActivity() {
             }
         }
     }
-
     override fun onFoldPostureChanged() {
         if (!PlayerUiState.fullscreen && !autoLandscapePending()) applyIdleOrientation()
     }
-
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         // 刚为「转屏进全屏」请求的横屏：Compose 侧会在这一帧把 fullscreen 置上，
@@ -330,13 +316,10 @@ open class VideoActivity : OneTakeActivity() {
             )
         }
     }
-
     private var motionClock: PausableMonotonicFrameClock? = null
-
     internal fun holdDetailUpdates() {
         motionClock?.pause()
     }
-
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -377,26 +360,7 @@ open class VideoActivity : OneTakeActivity() {
             !oneTakeRunning || route?.snapshot == null || this is PortraitFeedActivity ||
                 route.commentRoot > 0L || route.commentTarget > 0L || settings.defaultVideoComments
         )
-        if (oneTakeRunning) {
-            // 使用原来的生命周期和主线程调度器。首帧照常组合，数据请求继续运行，
-            // 转场用原生 View 变换首帧，避免每次数据返回都触发整页重新布局。
-            val content = findViewById<android.view.ViewGroup>(android.R.id.content)
-            val dispatcher = AndroidUiDispatcher.CurrentThread
-            val clock = PausableMonotonicFrameClock(checkNotNull(dispatcher[MonotonicFrameClock]))
-            content.compositionContext = content.createLifecycleAwareWindowRecomposer(dispatcher + clock, lifecycle)
-            if (!transitionReady.value) {
-                clock.pause()
-                afterOneTake {
-                    if (!returningToAnchor && !isFinishing && !isDestroyed) {
-                        clock.resume()
-                        content.postOnAnimation {
-                            if (!isFinishing && !isDestroyed && !returningToAnchor) transitionReady.value = true
-                        }
-                    }
-                }
-            }
-            motionClock = clock
-        }
+        motionClock = installOneTakeTransitionClock(transitionReady)
         setContent {
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
             val morphMenu = androidx.compose.runtime.remember {

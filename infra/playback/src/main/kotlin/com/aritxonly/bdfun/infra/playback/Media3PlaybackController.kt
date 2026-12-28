@@ -169,13 +169,11 @@ class Media3PlaybackController(
         }
         return applyDashVideoQuality(qualityId)
     }
-
     private fun canSwitchDashInPlace(source: PlaybackSource): Boolean {
         val dash = source.dash ?: return false
         return dashMediaKey != null && dashMediaKey == source.mediaKey &&
             dashManifestSignature == dash.manifest.playbackSignature()
     }
-
     private fun prepareSource(source: PlaybackSource, recovering: Boolean) {
         if (released) return
         if (recovering) videoHandoff.showPrimary(source.videoTarget)
@@ -214,7 +212,6 @@ class Media3PlaybackController(
         player.playbackParameters = PlaybackParameters(continued.speed.coerceAtLeast(0.1f), 1f)
         refresh()
     }
-
     private fun dataSource(source: PlaybackSource): androidx.media3.datasource.DataSource.Factory {
         val http = DefaultHttpDataSource.Factory()
             .setTransferListener(transferCounter)
@@ -231,7 +228,6 @@ class Media3PlaybackController(
     fun setVideoEnabled(enabled: Boolean) {
         if (!released) videoHandoff.setEnabled(enabled)
     }
-
     /** 棣栧抚鍓嶆妸鍙€夊垎杈ㄧ巼鍘嬪埌鐩爣妗ｄ綅锛氬惁鍒?ExoPlayer 鍙兘鍏堟寜鏈€楂樼爜鐜囪捣鎾啀琚?override 鍒囦笅鏉ャ€?*/
     private fun constrainInitialVideo(dash: PlaybackDashSource) {
         val track = dash.videoTracks.firstOrNull { it.id == dash.videoQualityId } ?: return
@@ -305,7 +301,6 @@ class Media3PlaybackController(
         dashQuality = 0
         pendingDashQuality = null
     }
-
     private fun retryNetworkFailure(failure: PlaybackFailure): Boolean {
         if (released || lastSource == null) return false
         val waitMs = playbackNetworkRetryDelay(failure.code, retryCount) ?: return false
@@ -384,7 +379,6 @@ class Media3PlaybackController(
         player.pause()
         player.stop()
     }
-
     override fun release() {
         // 鍚庡彴閫€鍑哄叆鍙ｅ彲鑳戒粠娓呯悊鎵ц鍣ㄨ皟鐢紝Media3 浠嶉』鍦?applicationLooper 閲婃斁銆?
         if (android.os.Looper.myLooper() != player.applicationLooper) {
@@ -404,4 +398,3 @@ class Media3PlaybackController(
         mutableState.value = mutableState.value.copy(playing = false, playWhenReady = false, phase = PlaybackPhase.Idle)
     }
 }
-

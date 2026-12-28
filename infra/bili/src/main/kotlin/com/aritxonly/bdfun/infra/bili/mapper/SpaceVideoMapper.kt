@@ -31,8 +31,8 @@ internal fun mapAppSubmissions(data: JSONObject, mid: Long): List<VideoItem> {
         VideoItem(bvid, aid, item.s("title"), image(item.s("cover"), 480), item.s("author"), "",
             mid, item.l("play"), item.l("danmaku"), duration, item.l("ctime"),
             VideoItemExtras(cid = item.l("first_cid"), isCharge = item.hasChargeBadge(),
-                submissionProgress = fraction,
-                lastSubmission = index == rows.length() - 1 && !data.optBoolean("has_next", true)))
+                submission = com.aritxonly.bdfun.core.model.video.VideoSubmission(
+                    fraction, index == rows.length() - 1 && !data.optBoolean("has_next", true))))
     }
 }
 

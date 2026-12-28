@@ -101,19 +101,25 @@ internal fun VideoActivityBody(
             ),
             pager = pager,
         )
-    }, comments = { c, onBack ->
-        val target = com.aritxonly.bdfun.core.domain.videoCommentTarget(c)
-        key(c.bvid, c.aid, target.oid, target.type) {
-            CommentScreen(
-                request = CommentScreenRequest(aid = c.aid, upMid = if (c.isPgc) 0L else c.ownerMid,
-                    title = c.title, bvid = c.bvid,
-                    commentOid = target.oid, commentType = target.type),
-                onBack = onBack,
-                showCommentCount = false,
-                layout = CommentScreenLayout(flatList = true, scrollTop = true),
-            )
-        }
-    })
+    }, comments = { c, onBack -> VideoActivityComments(c, onBack) })
+}
+
+@Composable
+private fun VideoActivityComments(
+    c: com.aritxonly.bdfun.core.model.video.VideoDetail,
+    onBack: () -> Unit,
+) {
+    val target = com.aritxonly.bdfun.core.domain.videoCommentTarget(c)
+    key(c.bvid, c.aid, target.oid, target.type) {
+        CommentScreen(
+            request = CommentScreenRequest(aid = c.aid, upMid = if (c.isPgc) 0L else c.ownerMid,
+                title = c.title, bvid = c.bvid,
+                commentOid = target.oid, commentType = target.type),
+            onBack = onBack,
+            showCommentCount = false,
+            layout = CommentScreenLayout(flatList = true, scrollTop = true),
+        )
+    }
 }
 
 /** 视频详情「简介」Tab 的回到顶部：必须挂在页面壳内部注册，否则拿不到 LocalPageChromeState。 */
