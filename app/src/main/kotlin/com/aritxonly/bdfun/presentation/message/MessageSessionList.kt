@@ -71,7 +71,6 @@ internal fun MessageSessionList(
             item(key = "header") {
                 TeakLargeTitle(title = title)
             }
-
             if (pageType == 1) item(key = "shortcuts") { MessageShortcutGroup(snapshot.unread, events) }
             item(key = "menus") {
                 MessageSessionTabs(ui)

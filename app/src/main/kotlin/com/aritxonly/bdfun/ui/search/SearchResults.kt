@@ -126,6 +126,8 @@ private fun rememberSearchHeaderMotion(
     tabsAway: androidx.compose.runtime.State<Float>,
     editTransition: SearchEditTransition?,
 ): Modifier = Modifier.graphicsLayer {
+    // 只扩展合成层，不改变分段和筛选按钮的布局或触摸范围。
+    outsets = androidx.compose.ui.graphics.LayerOutsets(24.dp)
     translationY = -48.dp.toPx() * tabsAway.value
     val shrink = 1f - .1f * (editTransition?.progress?.value ?: 0f)
     scaleX = shrink
