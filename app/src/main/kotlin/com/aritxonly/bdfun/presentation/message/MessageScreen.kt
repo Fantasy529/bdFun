@@ -1,15 +1,15 @@
 package com.aritxonly.bdfun.ui
 
-import kotlinx.coroutines.flow.collect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.AppGraph
@@ -73,7 +73,8 @@ fun MessageScreen(
     }
     BackHandler(enabled = LocalMessageNavigation.current == null, onBack = onBack)
     TrackTeakPageScroll(listState)
-    MessageSessionList(listState, loggedIn, snapshot, ui, menu, events, actions::loadFooter, title, pageType, actions::load, onOpenInbox = { pendingInbox[0] = it })
+    MessageSessionList(listState, loggedIn, snapshot, ui, menu, events, actions::loadFooter, actions::readOnOpen,
+        title, pageType, actions::load, onOpenInbox = { pendingInbox[0] = it })
     MessageSessionSheets(snapshot, menu, showContactsFallback = pageType != 1 || LocalMessageNavigation.current == null,
         onReadAll = actions::readAll, onClearList = actions::clearList, onMutate = actions::mutate)
 }

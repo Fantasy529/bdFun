@@ -124,7 +124,7 @@ private fun UpdateBottomActions(state: UpdateUiState, download: String, onCheck:
         colors.surface.copy(alpha = 0f), colors.surface.copy(alpha = .65f), colors.surface.copy(alpha = .96f))))
         .navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (download.isNotBlank()) Text(download, fontSize = 13.sp)
+        if (download.isNotBlank()) Text(download, modifier = Modifier.fillMaxWidth(), fontSize = 13.sp, textAlign = TextAlign.Center)
         if (state.release != null && !state.history) {
             Button(onClick = onDownload, shape = TeakContinuousCornerShape(20.dp), colors = primaryButtons,
                 enabled = state.release.apk != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {

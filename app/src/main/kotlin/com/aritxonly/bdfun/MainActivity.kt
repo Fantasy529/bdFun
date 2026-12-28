@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import com.aritxonly.bdfun.data.SettingsStore
 import kotlinx.coroutines.launch
 
-class MainActivity : BdFunActivity() {
+open class MainActivity : BdFunActivity() {
     private lateinit var settings: SettingsStore
     private val startupUpdate = MutableStateFlow<UpdateRelease?>(null)
 
@@ -38,6 +38,10 @@ class MainActivity : BdFunActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            finish()
+            return
+        }
         com.aritxonly.bdfun.data.LogCollector.init(applicationContext)
         enableEdgeToEdge()
         // 首页再按返回不再 finish：finish 会结束 MainActivity 并连带清掉后台播放/下载和
@@ -52,6 +56,14 @@ class MainActivity : BdFunActivity() {
         AppGraph.ensure(applicationContext)
         incomingLinks = AppGraph.incomingVideoLinks()
         settings = AppGraph.settings
+        if (!settings.onboardingAcked) {
+            showOnboarding(settings, onAccept = { showHome(null) }, onExit = { finishAffinity() })
+            return
+        }
+        showHome(savedInstanceState)
+    }
+
+    private fun showHome(savedInstanceState: Bundle?) {
         // App 内深浅色不一定跟随系统：首帧窗口背景按用户设置先铺好，避免深色模式闪白。
         runCatching {
             val dark = when (settings.darkMode) {
@@ -138,11 +150,12 @@ class MainActivity : BdFunActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIntent(intent)
+        if (::settings.isInitialized && settings.onboardingAcked) handleIntent(intent)
     }
 
     override fun onResume() {
         super.onResume()
+        if (!::settings.isInitialized || !settings.onboardingAcked) return
         AppGraph.refreshRemoteSettings()
         // 只在这次进程的第一次前台读取剪贴板：旋转重建、从视频页返回都不再重复弹跳转。
         if (!clipboardChecked) {

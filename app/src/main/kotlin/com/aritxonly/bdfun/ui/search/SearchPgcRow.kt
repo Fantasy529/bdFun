@@ -28,6 +28,8 @@ import com.kyant.shapes.Capsule
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+internal val BangumiRowCoverWidth = 95.dp
+
 @Composable
 internal fun SearchPgcRow(item: SearchPgcItem) {
     val context = LocalContext.current
@@ -37,7 +39,7 @@ internal fun SearchPgcRow(item: SearchPgcItem) {
     Row(Modifier.fillMaxWidth().then(anchor.modifier).reuseMediaCardLayer()
         .clickable(interactionSource = null, indication = null) { open() }.padding(vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.width(95.dp).aspectRatio(3f / 4f).clip(teakContainerShape()).background(colors.surfaceContainerHigh)) {
+        Box(Modifier.width(BangumiRowCoverWidth).aspectRatio(3f / 4f).clip(teakContainerShape()).background(colors.surfaceContainerHigh)) {
             AsyncImage(rememberImageRequest(item.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             if (item.badge == "大会员") BangumiVipBadge()
         }
@@ -75,7 +77,7 @@ internal fun SearchPgcRow(item: SearchPgcItem) {
 }
 
 @Composable
-private fun PgcNote(value: String, maxLines: Int = 1) {
+internal fun PgcNote(value: String, maxLines: Int = 1) {
     Text(value, color = MiuixTheme.colorScheme.onBackgroundVariant, fontSize = 12.sp, lineHeight = 16.sp,
         maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }

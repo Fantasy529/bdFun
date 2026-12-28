@@ -319,7 +319,7 @@ open class AndroidBackgroundPlayback(
         pubdate = pubdate,
         extras = VideoItemExtras(
             cid = cid,
-            startPositionMs = positionMs,
+            startPosition = com.aritxonly.bdfun.core.model.video.VideoStartPosition(ms = positionMs),
         ),
     )
 }

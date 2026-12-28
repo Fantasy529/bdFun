@@ -79,7 +79,7 @@ private fun MineListPage(section: MineSection, title: String, mid: Long, initial
         val batch = deps.recentLikes(mid, page)
         batch to (batch.size >= 20)
     } else series.Load { deps.loadSeries(mid, it, anime) }
-    LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(top = com.aritxonly.bdfun.ui.rememberStatusBarTop()),
+    LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(if (likes) 4.dp else 16.dp)) {
         item("header") { SentHistoryHeader(title, showNotice = false) }

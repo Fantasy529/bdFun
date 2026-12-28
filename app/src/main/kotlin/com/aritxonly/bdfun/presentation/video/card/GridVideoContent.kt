@@ -76,11 +76,11 @@ internal fun GridVideoContent(
                         color = colors.onBackground,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(
+                        style = if (gridStyle.textScale == 1f && gridStyle.titleLineHeightSp == VideoCardTitleLineHeightSp)
+                            VideoCardTitleStyle
+                        else VideoCardTitleStyle.copy(
                             fontSize = VideoCardTitleFontSizeSp.sp * gridStyle.textScale,
                             lineHeight = gridStyle.titleLineHeightSp.sp,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                            fontWeight = FontWeight.Normal,
                         ),
                         modifier = Modifier.fillMaxWidth().wrapContentHeight(align = Alignment.Top, unbounded = true),
                     )

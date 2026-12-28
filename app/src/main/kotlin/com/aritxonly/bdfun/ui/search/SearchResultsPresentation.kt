@@ -2,9 +2,6 @@ package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import com.aritxonly.teakui.chrome.TrackTeakPageScroll
-import androidx.compose.animation.core.Animatable
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.coroutineScope
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -38,20 +35,10 @@ internal data class SearchResultsPresentation(
 @Composable
 internal fun rememberSearchResultsPresentation(tab: Int, onTabChange: (Int) -> Unit): SearchResultsPresentation {
     val pagerState = rememberPagerState(initialPage = tab, pageCount = { 5 })
-    val marker = remember { Animatable(tab.toFloat()) }
-    val clicking = remember { androidx.compose.runtime.mutableStateOf(false) }
     LaunchedEffect(tab) {
-        if (pagerState.currentPage == tab && pagerState.currentPageOffsetFraction == 0f) return@LaunchedEffect
-        val start = if (clicking.value) marker.value else pagerState.currentPage + pagerState.currentPageOffsetFraction
-        marker.snapTo(start)
-        clicking.value = true
-        try {
-            coroutineScope {
-                launch { marker.animateTo(tab.toFloat(), androidx.compose.animation.core.tween(320)) }
-                pagerState.animateScrollToPage(tab, animationSpec = PageClickSpec)
-            }
-        } finally {
-            clicking.value = false
+        if (pagerState.settledPage != tab ||
+            (!pagerState.isScrollInProgress && pagerState.currentPageOffsetFraction != 0f)) {
+            pagerState.animateScrollToPage(tab, animationSpec = PageClickSpec)
         }
     }
     // 只认稳定落页，避免从「视频」快速点到「用户」时，把动画中间页写回 tab 造成两页各露一半。
@@ -62,7 +49,7 @@ internal fun rememberSearchResultsPresentation(tab: Int, onTabChange: (Int) -> U
     }
     // 指示器跟随手指：左右滑时不是等松手才跳过去。
     val position = remember {
-        derivedStateOf { if (clicking.value) marker.value else pagerState.currentPage + pagerState.currentPageOffsetFraction }
+        derivedStateOf { (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 4f) }
     }
     val videoListState = rememberLazyGridState()
     val bangumiListState = rememberLazyGridState()

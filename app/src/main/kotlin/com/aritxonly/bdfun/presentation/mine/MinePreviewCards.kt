@@ -22,9 +22,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,10 +119,8 @@ internal fun MineFolderCard(cover: String, title: String, count: String, width: 
                 .background(MiuixTheme.colorScheme.surfaceContainerHigh))
         val inset = Modifier.padding(start = 8.dp, end = 4.dp)
         Text(title, inset, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            fontSize = VideoCardTitleFontSizeSp.sp, lineHeight = VideoCardTitleLineHeightSp.sp,
-            fontWeight = FontWeight.Normal, color = MiuixTheme.colorScheme.onBackground)
-        Text(count, inset, maxLines = 1, fontSize = VideoCardOwnerFontSizeSp.sp,
-            lineHeight = VideoCardOwnerLineHeightSp.sp, fontWeight = FontWeight.Normal,
+            style = VideoCardTitleStyle, color = MiuixTheme.colorScheme.onBackground)
+        Text(count, inset, maxLines = 1, style = VideoCardOwnerStyle,
             color = MiuixTheme.colorScheme.onBackgroundVariant)
     }
 }
@@ -164,15 +159,13 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
                     }
                 }
                 Text(entry.title, Modifier.padding(start = 8.dp, end = 4.dp), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    fontSize = VideoCardTitleFontSizeSp.sp, lineHeight = VideoCardTitleLineHeightSp.sp, fontWeight = FontWeight.Normal,
+                    style = VideoCardTitleStyle,
                     color = MiuixTheme.colorScheme.onBackground)
                 Row(Modifier.padding(start = 8.dp, end = 4.dp, top = 2.dp).height(ownerHeight),
                     verticalAlignment = Alignment.CenterVertically) {
                     if (entry.author.isNotBlank()) VideoOwnerBadges(video)
                     Text(entry.author.ifBlank { com.aritxonly.bdfun.core.common.formatVideoPublishTime(entry.viewedAt) }, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        fontSize = VideoCardOwnerFontSizeSp.sp, lineHeight = VideoCardOwnerLineHeightSp.sp,
-                        fontWeight = FontWeight.Normal,
-                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                        style = VideoCardOwnerStyle,
                         color = MiuixTheme.colorScheme.onBackgroundVariant)
                 }
             }

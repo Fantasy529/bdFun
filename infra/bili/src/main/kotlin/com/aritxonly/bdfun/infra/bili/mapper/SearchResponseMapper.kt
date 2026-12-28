@@ -17,7 +17,8 @@ internal fun mapMentionUsers(data: JSONObject): List<SearchUser> = data.optJSONA
     .mapNotNull { item ->
         val mid = item.optString("uid").toLongOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
         val name = item.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        SearchUser(mid, name, item.optString("face"), "", fans = item.optLong("fans"))
+        SearchUser(mid, name, item.optString("face"), "", fans = item.optLong("fans"),
+            vip = com.aritxonly.bdfun.infra.bili.activeMembership(item))
     }
     .distinctBy { it.mid }
 
@@ -99,6 +100,7 @@ internal fun mapSearchUsers(data: JSONObject, cleanHtml: (String) -> String): Li
             videos = item.s("videos").toLongOrNull() ?: 0,
             level = item.optInt("level", 0),
             officialType = item.optJSONObject("official_verify")?.optInt("type", -1) ?: -1,
+            vip = com.aritxonly.bdfun.infra.bili.activeMembership(item),
             officialDesc = cleanHtml(item.optJSONObject("official_verify")?.optString("desc").orEmpty()),
             relatedVideos = mapSearchVideos(JSONObject().put("result", item.optJSONArray("res")), cleanHtml),
         )
