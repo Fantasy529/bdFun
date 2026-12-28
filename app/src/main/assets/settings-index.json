@@ -1120,14 +1120,13 @@
             "pref_name": "launcher_icon_mode",
             "type": "dropdown",
             "title": "桌面图标",
-            "subtitle": "使用系统主题提供的图标，未适配时显示应用默认图标",
-            "default": "system",
+            "default": "pink",
             "options": [
-              { "title": "跟随系统主题", "value": "system" },
-              { "title": "粉色", "value": "pink" },
-              { "title": "蓝色", "value": "blue" },
-              { "title": "橙色", "value": "orange" },
-              { "title": "绿色", "value": "green" },
+              { "title": "AC 粉", "value": "pink" },
+              { "title": "Hyper 蓝", "value": "blue" },
+              { "title": "XM 橙", "value": "orange" },
+              { "title": "OP 绿", "value": "green" },
+              { "title": "系统动态配色", "value": "dynamic" },
               { "title": "原版", "value": "legacy" }
             ]
           },

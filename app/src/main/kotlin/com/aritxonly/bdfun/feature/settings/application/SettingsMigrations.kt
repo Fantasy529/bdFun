@@ -94,8 +94,11 @@ internal fun migrateSettings3(prefs: SettingsPreferences) {
         val mode = if (prefs.getBoolean("legacy_launcher_icon", false)) {
             LauncherIconModes.LEGACY
         } else {
-            LauncherIconModes.SYSTEM
+            LauncherIconModes.PINK
         }
         prefs.edit().putString("launcher_icon_mode", mode).apply()
+    }
+    if (prefs.getString("launcher_icon_mode", null) == "system") {
+        prefs.edit().putString("launcher_icon_mode", LauncherIconModes.PINK).apply()
     }
 }
