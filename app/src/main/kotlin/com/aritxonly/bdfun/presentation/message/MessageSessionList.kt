@@ -37,6 +37,7 @@ internal fun MessageSessionList(
     events: MessageScreenEvents,
     onLoad: () -> Unit,
     title: String = "消息", pageType: Int = 1, onRefresh: () -> Unit = {},
+    onOpenInbox: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val navigation = LocalMessageNavigation.current
@@ -69,7 +70,6 @@ internal fun MessageSessionList(
             item(key = "header") {
                 TeakLargeTitle(title = title)
             }
-
             if (pageType == 1) item(key = "shortcuts") { MessageShortcutGroup(snapshot.unread, events) }
             item(key = "menus") {
                 MessageSessionTabs(ui)
@@ -89,7 +89,10 @@ internal fun MessageSessionList(
                             else androidx.compose.ui.graphics.Color.Transparent)) {
                         SessionRow(session, onClick = {
                             when {
-                                session.preferences.pageType != null -> openRoute(com.aritxonly.bdfun.core.navigation.Route.MessageInbox(session.preferences.pageType!!, session.name))
+                                session.preferences.pageType != null -> {
+                                    onOpenInbox(session.preferences.pageType!!)
+                                    openRoute(com.aritxonly.bdfun.core.navigation.Route.MessageInbox(session.preferences.pageType!!, session.name))
+                                }
                                 session.isSystem -> navigation?.feed?.invoke(MessageFeedKind.System, 0) ?: com.aritxonly.bdfun.navigateToMessageFeed(context, "system")
                                 session.talkerId > 0L -> openRoute(session.chatRoute())
                                 else -> context.showToast("该类型会话暂不支持打开")
