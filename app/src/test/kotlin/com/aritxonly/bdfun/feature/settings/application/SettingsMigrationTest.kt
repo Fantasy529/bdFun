@@ -130,7 +130,7 @@ class SettingsMigrationTest {
             first.launcherIconMode = "blue"
             assertEquals("blue", SettingsStateHolder.create(legacy, TestHistoryCodec, scope).launcherIconMode)
             val fresh = MemorySettingsPreferences()
-            assertEquals("system", SettingsStateHolder.create(fresh, TestHistoryCodec, scope).launcherIconMode)
+            assertEquals("pink", SettingsStateHolder.create(fresh, TestHistoryCodec, scope).launcherIconMode)
         } finally { scope.cancel() }
     }
 }

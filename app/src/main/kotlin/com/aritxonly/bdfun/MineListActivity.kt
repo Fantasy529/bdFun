@@ -70,6 +70,7 @@ private fun MineListPage(section: MineSection, title: String, mid: Long, initial
     val likes = section == MineSection.Likes
     val anime = section == MineSection.Following
     val list = rememberLazyListState()
+    val statusBarTop = rememberStatusBarTop()
     TrackTeakPageScroll(list)
     RegisterScrollTop(list, section.key)
     val videos = remember { SubscriptionPages(initial?.likes?.let { MinePageSnapshot(it, 1, it.size >= 20) }) { it.bvid } }
@@ -80,7 +81,7 @@ private fun MineListPage(section: MineSection, title: String, mid: Long, initial
         batch to (batch.size >= 20)
     } else series.Load { deps.loadSeries(mid, it, anime) }
     LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = statusBarTop + 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(if (likes) 4.dp else 16.dp)) {
         item("header") { SentHistoryHeader(title, showNotice = false) }
         if (likes) {
