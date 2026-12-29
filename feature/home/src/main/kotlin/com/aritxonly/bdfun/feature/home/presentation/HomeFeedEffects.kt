@@ -21,6 +21,8 @@ internal fun HomeFeedEffects(state: HomeFeedState) {
             // 进入页面/从视频页返回时首次布局会重发一次当前索引，不能把它当成用户滑到底。
             .drop(1)
             .collect { last ->
+                // 首屏分行挂载期间，临时的最后一行并不是实际分页边界。
+                if (state.gridState.layoutInfo.totalItemsCount < state.videos.size) return@collect
                 if (!state.gridState.canScrollBackward && state.gridState.canScrollForward) return@collect
                 if (state.videos.isNotEmpty() && last >= state.videos.size + (if (state.refreshBoundary == null) 0 else 1) - (if (state.optimizationEnabled)
                     maxOf(2, state.gridState.layoutInfo.visibleItemsInfo.size * 2) else 2)) state.loadMore()

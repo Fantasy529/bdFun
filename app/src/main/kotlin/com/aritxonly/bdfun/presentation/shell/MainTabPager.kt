@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import com.aritxonly.bdfun.core.model.home.HomeChannel
 import com.aritxonly.bdfun.core.model.user.UserProfile
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.FeedScreen
@@ -175,10 +176,13 @@ private fun HomeSectionPager(
         }.collect { latestOnPositionChange(it) }
     }
     WarmHomeNeighbors(sectionPager, channels, homeFeed, interactive)
+    // 宽屏推荐本身就可能铺满二十多张卡。邻页沿用空闲预取，不同时测量另一整屏直播网格。
+    val deferNeighbors = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 &&
+        channels.getOrNull(sectionPager.settledPage) == HomeChannel.Recommend
     HorizontalPager(
         state = sectionPager,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 1,
+        beyondViewportPageCount = if (deferNeighbors) 0 else 1,
         overscrollEffect = null,
     ) { page ->
         val section = channels[page].ordinal
