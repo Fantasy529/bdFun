@@ -100,7 +100,7 @@ internal class LivePageStateHolder(private val repository: LiveDiscoverRepositor
             if (more.isEmpty()) {
                 hasMore = false
             } else {
-                cards = cards + more
+                cards = mergeLiveCards(cards, more)
                 page = next
             }
         } finally {
@@ -144,7 +144,7 @@ internal class LivePageStateHolder(private val repository: LiveDiscoverRepositor
                 if (cards.isEmpty()) error = failure?.readable() ?: "加载失败"
                 return
             }
-            cards = first
+            cards = mergeLiveCards(emptyList(), first)
             page = 1
             // 推荐 tab 用接口的 has_more；分区列表接口没有该字段，按「这一页非空」继续。
             hasMore = if (selectedKey == 0L) home?.hasMore ?: false else first.isNotEmpty()
@@ -153,4 +153,11 @@ internal class LivePageStateHolder(private val repository: LiveDiscoverRepositor
             if (current == token) loading = false
         }
     }
+}
+
+/** 接口可能在同页或跨页重复推荐房间。保留首个位置和内容，避免已显示的卡片跳动。 */
+internal fun mergeLiveCards(existing: List<LiveCard>, incoming: List<LiveCard>): List<LiveCard> {
+    val seen = existing.mapTo(HashSet()) { it.roomId }
+    val fresh = incoming.filter { seen.add(it.roomId) }
+    return if (fresh.isEmpty()) existing else existing + fresh
 }
