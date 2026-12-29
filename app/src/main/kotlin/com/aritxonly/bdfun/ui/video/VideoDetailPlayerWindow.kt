@@ -36,7 +36,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
         publishBottom = { VideoPageBus.playerBottomPx = it },
         portraitVideo = portraitVideo) {
         // 首次组合还没有播放源，沿用播放器窗口的黑底，避免先创建没有内容的 Surface。
-        if (!LocalVideoTransitionReady.current && playInfo == null && VideoPageBus.settings.autoPlay) {
+        val startedEmpty = androidx.compose.runtime.remember(video.bvid) { playInfo == null }
+        if (!LocalVideoTransitionReady.current && startedEmpty && VideoPageBus.settings.autoPlay) {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
             return@VideoDetailPlayerViewport
         }
