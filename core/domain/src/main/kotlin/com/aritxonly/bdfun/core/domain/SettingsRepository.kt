@@ -66,6 +66,8 @@ interface PlaybackSettings {
     var autoRotate: Boolean
     var defaultVideoComments: Boolean
     var showPortraitEntry: Boolean
+    /** 竖屏清屏入口（更多面板「清屏」）；默认显示，关闭后隐藏入口并退出清屏。 */
+    var portraitClearScreenEnabled: Boolean
     var videoImmersiveStatusBar: Boolean
     var backgroundPlay: Boolean
     var allowConcurrentPlayback: Boolean

@@ -805,6 +805,13 @@ window.SETTINGS_CATALOG = [
             "title": "竖屏模式屏蔽",
             "subtitle": "开启后屏蔽所有竖屏模式相关功能",
             "default": false
+          },
+          {
+            "pref_name": "portrait_clear_screen",
+            "type": "switch",
+            "title": "竖屏清屏",
+            "subtitle": "在竖屏更多面板显示「清屏」开关",
+            "default": true
           }
         ]
       },
