@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.di
 
 import android.content.Context
-import com.aritxonly.bdfun.feature.feed.application.FeedStateHolder
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
 import com.aritxonly.bdfun.infra.bili.BiliFeedPageRepository
 import com.aritxonly.bdfun.infra.bili.BiliRecommendationActionsRepository

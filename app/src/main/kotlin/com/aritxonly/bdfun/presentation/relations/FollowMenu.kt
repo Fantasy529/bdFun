@@ -125,7 +125,8 @@ private fun FollowOption(busy: Boolean, title: String, enabled: Boolean = true, 
 private fun GroupPicker(show: Boolean, mid: Long, initial: Set<Long>, ensureFollowed: suspend () -> String?, onDismiss: () -> Unit, onSaved: () -> Unit) {
     val store = LocalAccountCollections.current
     val activity = androidx.activity.compose.LocalActivity.current as? com.aritxonly.bdfun.VideoActivity
-    val videoHeight = rememberVideoSheetMaxHeight(activity?.followSheetPlayerBottom ?: 0f, activity?.followSheetFullscreen ?: false)
+    val page = if (activity != null) LocalVideoPageState.current else null
+    val videoHeight = rememberVideoSheetMaxHeight(page?.playerBottomPx ?: 0f, page?.fullscreen ?: false)
     val groupsChanged = LocalGroupsChanged.current
     val scope = rememberCoroutineScope()
     var groups by remember { mutableStateOf(emptyList<FollowingGroup>()) }
