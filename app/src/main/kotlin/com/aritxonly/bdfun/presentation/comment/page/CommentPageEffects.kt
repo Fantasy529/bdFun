@@ -80,7 +80,7 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime, sectionIndex: Int, 
             currentCoroutineContext().ensureActive()
             if (!runtime.actions.isActive) return@sender false
             page.dependencies.sentHistory.record("comment", text, request.bvid, request.title)
-            val local = runtime.localComment(message, result, root, parent, mentions)
+            val local = runtime.localComment(message, result, root, parent, mentions, pictures)
             if (root <= 0L) {
                 runtime.list.prependLocal(local)
                 runtime.scope.launch {

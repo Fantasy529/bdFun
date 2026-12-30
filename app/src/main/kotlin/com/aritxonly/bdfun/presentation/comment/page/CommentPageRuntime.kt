@@ -33,6 +33,7 @@ internal class CommentPageRuntime(
     fun localComment(
         text: String, rpid: Long, root: Long = 0L, parent: Long = 0L,
         mentions: List<CommentMention> = emptyList(),
+        picturesPayload: String? = null,
     ): CommentItem =
         localCommentItem(
             rpid = rpid,
@@ -43,6 +44,7 @@ internal class CommentPageRuntime(
             parent = parent,
             nowMs = System.currentTimeMillis(),
             mentions = mentions,
+            picturesPayload = picturesPayload,
         )
 
     /** 定位/发送成功后闪一下灰：与设置页按压同款，900ms 后清掉高亮。 */
