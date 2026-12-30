@@ -669,6 +669,13 @@
         "title": "评论区",
         "settings": [
           {
+            "pref_name": "comment_relative_time",
+            "type": "switch",
+            "title": "评论相对时间",
+            "subtitle": "评论时间显示为「x分钟前」，关闭后显示日期",
+            "default": true
+          },
+          {
             "pref_name": "comment_ai_block",
             "type": "switch",
             "title": "「大肥鱼」屏蔽",
