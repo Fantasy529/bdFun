@@ -30,6 +30,7 @@ internal fun ForwardedFeedBlock(
     autoPlay: Boolean,
     muted: Boolean,
     onToggleMute: () -> Unit,
+    onMore: ((FeedItem, com.aritxonly.teakui.navigation.TeakMorphMenuState) -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
@@ -52,7 +53,7 @@ internal fun ForwardedFeedBlock(
             }
             .padding(10.dp),
     ) {
-        ForwardedFeedAuthor(item)
+        ForwardedFeedAuthor(item, onMore)
         ForwardedFeedText(item)
         if (item.images.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))

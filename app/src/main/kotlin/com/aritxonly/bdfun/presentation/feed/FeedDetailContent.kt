@@ -73,7 +73,7 @@ internal fun FeedDetailContent(
                             PageBottomShade(AppGraph.settings, background = LocalTeakContentColors.current.background)
                         }
                         // 编辑中铺一层全屏点击层：点页面任何位置都先收起输入框，和视频页一致。
-                        CommentEditorScrim(pageState.replyEditing, pageState.replyAuxiliary) { pageState.dismissReply++ }
+                        CommentEditorScrim(pageState.replyEditing, pageState.replyAuxiliary, pageState.replyBackProgress) { pageState.dismissReply++ }
                         CommentReplyBar(
                             modifier = commentOverlay(panes),
                             expandedVideoStyle = true,
