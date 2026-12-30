@@ -21,9 +21,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import com.aritxonly.bdfun.feature.home.presentation.HomeFeedState
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import com.aritxonly.bdfun.core.model.home.HomeChannel
 import com.aritxonly.bdfun.core.model.user.UserProfile
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
@@ -44,7 +50,7 @@ internal data class DynamicTabPagerBindings(
 @Composable
 internal fun MainTabPager(
     pager: MainTabMotion,
-    homeFeed: com.aritxonly.bdfun.feature.home.presentation.HomeFeedState,
+    homeFeed: HomeFeedState,
     session: UserProfile?, settings: SettingsBindings, dynamicRefreshTick: Int,
     mineList: androidx.compose.foundation.lazy.LazyListState,
     homeSection: Int = 0,
@@ -123,7 +129,7 @@ private fun HomeSectionPager(
     homeSection: Int,
     onSectionChange: (Int) -> Unit,
     onSectionPositionChange: (Float) -> Unit,
-    homeFeed: com.aritxonly.bdfun.feature.home.presentation.HomeFeedState,
+    homeFeed: HomeFeedState,
     session: UserProfile?,
     settings: SettingsBindings,
     topBarHeight: androidx.compose.ui.unit.Dp,
@@ -176,13 +182,11 @@ private fun HomeSectionPager(
         }.collect { latestOnPositionChange(it) }
     }
     WarmHomeNeighbors(sectionPager, channels, homeFeed, interactive)
-    // 宽屏推荐本身就可能铺满二十多张卡。邻页沿用空闲预取，不同时测量另一整屏直播网格。
-    val deferNeighbors = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 &&
-        channels.getOrNull(sectionPager.settledPage) == HomeChannel.Recommend
+    val neighbors = homeNeighborCount(sectionPager, channels, homeFeed, interactive)
     HorizontalPager(
         state = sectionPager,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = if (deferNeighbors) 0 else 1,
+        beyondViewportPageCount = neighbors,
         overscrollEffect = null,
     ) { page ->
         val section = channels[page].ordinal
@@ -191,10 +195,44 @@ private fun HomeSectionPager(
     }
 }
 
+/** 推荐首屏先独占布局，横滑或点选时让 Pager 立即准备目标页。 */
+@Composable
+private fun homeNeighborCount(
+    pager: PagerState, channels: List<HomeChannel>, home: HomeFeedState, interactive: Boolean,
+): Int {
+    if (LocalConfiguration.current.screenWidthDp < 600 ||
+        channels.getOrNull(pager.settledPage) != HomeChannel.Recommend
+    ) return 1
+    val ready by produceState(false, home, pager, interactive) {
+        if (!interactive || value) return@produceState
+        val grid = home.gridState
+        while (!value) {
+            snapshotFlow {
+                !grid.isScrollInProgress && !home.refreshing && !home.loadingMore &&
+                    (grid.layoutInfo.visibleItemsInfo.isNotEmpty() || (!home.loading && home.videos.isEmpty()))
+            }.first { it }
+            withFrameNanos { }
+            awaitHomeIdle()
+            value = !grid.isScrollInProgress && !home.refreshing && !home.loadingMore
+        }
+    }
+    return if (ready || pager.isScrollInProgress || pager.targetPage != pager.settledPage) 1 else 0
+}
+
+private suspend fun awaitHomeIdle() = suspendCancellableCoroutine { continuation ->
+    val queue = android.os.Looper.myQueue()
+    val handler = android.os.MessageQueue.IdleHandler {
+        continuation.resume(Unit)
+        false
+    }
+    queue.addIdleHandler(handler)
+    continuation.invokeOnCancellation { queue.removeIdleHandler(handler) }
+}
+
 @Composable
 private fun HomeSectionContent(
     section: Int,
-    homeFeed: com.aritxonly.bdfun.feature.home.presentation.HomeFeedState,
+    homeFeed: HomeFeedState,
     session: UserProfile?, settings: SettingsBindings, topBarHeight: androidx.compose.ui.unit.Dp,
     interactive: Boolean, context: android.content.Context,
     homeAutoPlay: com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay,

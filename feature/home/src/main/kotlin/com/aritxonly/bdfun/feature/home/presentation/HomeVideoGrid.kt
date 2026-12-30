@@ -49,10 +49,10 @@ internal fun HomeVideoGrid(
             bottom = 104.dp,
         )
     }
-    val firstFill = rememberHomeGridFirstFill(state, columns, width, largeCards)
     LazyVerticalGrid(
         columns = columns,
         state = state.gridState,
+        cacheWindow = rememberHomeGridCacheWindow(state, width, largeCards),
         // 在网格的 post-fling 回调处理剩余速度，不等待外层分页或刷新结束。
         modifier = Modifier.fillMaxSize().overScrollVertical(),
         overscrollEffect = null,
@@ -60,9 +60,7 @@ internal fun HomeVideoGrid(
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val all = state.videos
-        val count = firstFill.count(all.size, state.refreshBoundary != null)
-        val videos = if (count < all.size) all.subList(0, count) else all
+        val videos = state.videos
         val boundary = state.refreshBoundary?.takeIf { it in 1 until videos.size }
         if (boundary == null) {
             homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host, videos)
@@ -73,7 +71,7 @@ internal fun HomeVideoGrid(
             }
             homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host, videos.subList(boundary, videos.size))
         }
-        if (count > 0 && count == all.size) {
+        if (videos.isNotEmpty()) {
             item(key = "footer", span = { GridItemSpan(maxLineSpan) }) { HomeFeedFooter(state, scope) }
         }
     }

@@ -1,10 +1,11 @@
 package com.aritxonly.bdfun.feature.home.presentation
 
-import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridDefaults
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -14,43 +15,46 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 
-/** 只分摊宽屏小卡第一次填满视口的工作，恢复滚动位置、刷新和追加仍使用完整列表。 */
-internal class HomeGridFirstFill(private val columns: Int) {
-    var limit by mutableIntStateOf(if (columns >= 4) columns else Int.MAX_VALUE)
-        private set
+internal fun shouldWarmHomeGrid(
+    widthDp: Float, columns: Int, largeCards: Boolean, total: Int,
+    firstIndex: Int, firstOffset: Int, lastVisible: Int,
+): Boolean = widthDp >= 600 && columns >= 4 && !largeCards && total >= 12 &&
+    firstIndex == 0 && firstOffset == 0 && lastVisible in 0 until total - 1
 
-    fun count(total: Int, hasBoundary: Boolean): Int =
-        if (hasBoundary || total < 12) total else minOf(total, limit)
-
-    fun advance(total: Int, scrollable: Boolean) {
-        limit = when {
-            scrollable || total < 12 || limit >= total - columns -> Int.MAX_VALUE
-            else -> limit + columns
-        }
-    }
+private class HomeGridFirstFill {
+    var window by mutableStateOf<LazyLayoutCacheWindow?>(null)
 }
 
+/** 不裁切数据。由网格测量所有可见行（含半行），下一帧才允许空闲预取屏外一行。 */
 @Composable
-internal fun rememberHomeGridFirstFill(
-    state: HomeFeedState, columns: GridCells, width: Dp, largeCards: Boolean,
-): HomeGridFirstFill {
+internal fun rememberHomeGridCacheWindow(
+    state: HomeFeedState, width: Dp, largeCards: Boolean,
+): LazyLayoutCacheWindow {
     val grid = state.gridState
+    val defaultWindow = LazyGridDefaults.cacheWindow(grid)
     val density = LocalDensity.current
-    val fill = remember(grid, columns, width, density, largeCards) {
-        val fresh = !largeCards && width >= 600.dp && grid.layoutInfo.totalItemsCount == 0 &&
-            grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0
-        val count = if (!fresh) 0 else with(columns) {
-            with(density) { calculateCrossAxisCellSizes((width - 24.dp).roundToPx(), 10.dp.roundToPx()).size }
-        }
-        HomeGridFirstFill(count)
-    }
+    val fill = remember(grid, width, largeCards, density) {
+        if (width >= 600.dp && !largeCards && grid.layoutInfo.totalItemsCount == 0) HomeGridFirstFill() else null
+    } ?: return defaultWindow
     LaunchedEffect(fill) {
-        // 等上一行完成布局再放下一行。视口一满，让 LazyGrid 自己预取其余项目。
-        while (fill.limit != Int.MAX_VALUE) {
-            snapshotFlow { grid.layoutInfo.totalItemsCount }.first { it > 0 && it >= minOf(fill.limit, state.videos.size) }
-            withFrameNanos { }
-            fill.advance(state.videos.size, grid.canScrollForward || grid.isScrollInProgress || state.refreshBoundary != null)
-        }
+        val layout = snapshotFlow { grid.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
+        val batch = state.videos
+        val last = layout.visibleItemsInfo.last()
+        if (state.refreshBoundary != null || layout.totalItemsCount != batch.size + 1) return@LaunchedEffect
+        val warm = shouldWarmHomeGrid(
+            width.value, layout.maxSpan, largeCards, batch.size,
+            grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset, last.index,
+        )
+        if (!warm) return@LaunchedEffect
+
+        withFrameNanos { }
+        fun finished() = state.refreshing || state.loadingMore || state.videos !== batch
+        if (finished() || grid.isScrollInProgress || grid.canScrollBackward) return@LaunchedEffect
+        val rowHeight = with(density) { (last.size.height + layout.mainAxisItemSpacing).toDp() }
+        fill.window = LazyLayoutCacheWindow(ahead = rowHeight, isNonScrollCachingEnabled = true)
+        // 首次拖动中保留已预取的行，停稳或数据换批后交还默认策略。
+        snapshotFlow { finished() || (!grid.isScrollInProgress && grid.canScrollBackward) }.first { it }
+        fill.window = null
     }
-    return fill
+    return fill.window ?: defaultWindow
 }
