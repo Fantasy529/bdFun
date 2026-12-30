@@ -33,6 +33,7 @@ import top.yukonga.miuix.kmp.icon.extended.Share
 import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
 import com.aritxonly.teakui.navigation.TeakMorphMenuState
 import com.aritxonly.teakui.TeakMenuItem
+import com.aritxonly.bdfun.core.application.playbackCollectionAllowsAutoContinue
 
 @Composable
 fun LibraryTopActions(menuState: TeakMorphMenuState) {
@@ -55,9 +56,10 @@ fun LibraryTopActions(menuState: TeakMorphMenuState) {
 fun LibraryMorphMenuContent(mode: Int, dismiss: (after: () -> Unit) -> Unit) {
     val LibraryPageBus = LocalPageChromeState.current
     val context = androidx.compose.ui.platform.LocalContext.current
+    val source = libraryPlaybackSource(mode)
     var enabled by androidx.compose.runtime.remember(mode) { androidx.compose.runtime.mutableStateOf(libraryAutoContinue(context, mode)) }
 
-    if (mode != 1) TeakMenuItem(
+    if (playbackCollectionAllowsAutoContinue(source)) TeakMenuItem(
         text = "自动续播",
         selected = enabled,
         onClick = { dismiss { enabled = !enabled; setLibraryAutoContinue(context, mode, enabled) } },

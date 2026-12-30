@@ -1,12 +1,19 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.State
+import com.aritxonly.bdfun.core.application.PlaybackEntryService
 import com.aritxonly.bdfun.core.model.library.FavoriteFolder
 import com.aritxonly.bdfun.core.model.library.HistoryItem
+import com.aritxonly.bdfun.core.model.playback.PlaybackCollectionSource
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.library.application.*
 
 internal val MODES = listOf("收藏", "历史", "稍后再看")
+internal fun libraryPlaybackSource(mode: Int): PlaybackCollectionSource = when (mode) {
+    0 -> PlaybackCollectionSource.Favorites
+    1 -> PlaybackCollectionSource.History
+    else -> PlaybackCollectionSource.WatchLater
+}
 internal data class LibraryScreenRequest(val loggedIn: Boolean, val owner: Long?, val fixedMode: Int? = null, val title: String = "收藏", val sessionRevision: Long = 0)
 internal class LibraryNavigation(val onNeedLogin: () -> Unit, val onBack: () -> Unit, val onOpenVideo: (VideoItem) -> Unit)
 internal class LibraryDependencies(
@@ -14,6 +21,7 @@ internal class LibraryDependencies(
     val createInteraction: (kotlinx.coroutines.CoroutineScope, String) -> LibraryInteractionStateHolder,
     val playbackQueue: com.aritxonly.bdfun.core.application.PlaybackQueueStateHolder,
     val localCollection: com.aritxonly.bdfun.core.application.LocalVideoCollectionStateHolder,
+    val playbackEntries: PlaybackEntryService,
 )
 internal data class LibraryModeContent(
     val folders: List<FavoriteFolder>, val foldersReady: Boolean, val folderIndex: Int,

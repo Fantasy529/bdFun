@@ -125,6 +125,9 @@ internal class AppContainer(
     }
     val playbackQueue = com.aritxonly.bdfun.core.application.PlaybackQueueStateHolder()
     val localVideoCollection = com.aritxonly.bdfun.core.application.LocalVideoCollectionStateHolder()
+    private val playbackEntries = com.aritxonly.bdfun.core.application.PlaybackEntryService(
+        playbackQueue, localVideoCollection,
+    )
     val mediaControls = com.aritxonly.bdfun.core.application.MediaControlsRegistry()
     val playbackPauses = com.aritxonly.bdfun.core.application.PlaybackPauseRegistry()
     val pictureInPicturePages = com.aritxonly.bdfun.core.application.PictureInPicturePageRegistry()
@@ -311,14 +314,14 @@ internal class AppContainer(
             com.aritxonly.bdfun.feature.mine.application.MinePreviewStateHolder(
                 com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api), { api.recentLikes(requireNotNull(profile).mid, 1) },
                 { !closed && sessionController.identity == identity && identity.mid == profile?.mid })
-        }, playbackQueue, localVideoCollection, api::subscriptions, api::firstSeasonVideo, api::followingPage, api::recentLikes)
+        }, playbackEntries, api::subscriptions, api::firstSeasonVideo, api::followingPage, api::recentLikes)
     }
     val libraryDependencies by lazy {
         com.aritxonly.bdfun.ui.LibraryDependencies(::libraryStateHolder, { scope, historyScope ->
             com.aritxonly.bdfun.feature.library.application.LibraryInteractionStateHolder(
                 settings.repository.general, settings.state.map { Unit }, scope, historyScope,
             )
-        }, playbackQueue, localVideoCollection)
+        }, playbackQueue, localVideoCollection, playbackEntries)
     }
     fun libraryStateHolder(): com.aritxonly.bdfun.feature.library.application.LibraryStateHolder {
         val identity = sessionController.identity

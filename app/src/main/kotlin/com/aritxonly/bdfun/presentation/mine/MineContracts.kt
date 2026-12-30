@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.model.video.VideoItemExtras
 
+import com.aritxonly.bdfun.core.application.PlaybackEntryService
 import com.aritxonly.bdfun.core.model.user.UserProfile
 import com.aritxonly.bdfun.core.model.user.SentRecord
 import com.aritxonly.bdfun.feature.mine.application.*
@@ -16,9 +17,8 @@ internal data class MineScreenRequest(
 internal class MineDependencies(val createData: (UserProfile?) -> MineStateHolder, val recent: kotlinx.coroutines.flow.StateFlow<List<SentRecord>>,
     val layout: com.aritxonly.bdfun.core.application.MineLayoutStateHolder,
     val createPreview: (UserProfile?) -> MinePreviewStateHolder,
-    /** 预览卡里的视频也要先进播放队列，否则播完没有下一集可连。 */
-    val playbackQueue: com.aritxonly.bdfun.core.application.PlaybackQueueStateHolder,
-    val localCollection: com.aritxonly.bdfun.core.application.LocalVideoCollectionStateHolder,
+    /** 预览卡里的视频也要先经过来源播放规则，历史记录不允许续播。 */
+    val playbackEntries: PlaybackEntryService,
     val subscriptions: suspend (Long, Int) -> Pair<List<com.aritxonly.bdfun.core.model.library.FavoriteFolder>, Boolean>,
     val firstSeasonVideo: suspend (Long) -> com.aritxonly.bdfun.core.model.video.VideoItem?,
     val following: suspend (Int) -> Pair<List<com.aritxonly.bdfun.core.model.pgc.BangumiCard>, Boolean>,
