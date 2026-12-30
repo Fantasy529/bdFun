@@ -60,7 +60,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
                 val mid = detail?.ownerMid?.takeIf { it > 0L } ?: video.ownerMid
                 if (mid > 0L) navigateToSpace(context, mid)
             }, onRelated = events.onPlayRelated),
-            forceAutoPlay = events.forceAutoPlay,
+            forceAutoPlay = events.forceAutoPlay || selectionState.fromPlaybackEnd,
             halfMoreOpen = pageUi.halfMoreOpen,
             modifier = Modifier.fillMaxSize(),
         )

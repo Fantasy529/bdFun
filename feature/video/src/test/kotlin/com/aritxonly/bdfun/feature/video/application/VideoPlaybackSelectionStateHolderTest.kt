@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class VideoPlaybackSelectionStateHolderTest {
+    @Test fun onlyEndedPlaybackForcesTheNextPageToStart() {
+        val holder = VideoPlaybackSelectionStateHolder("one", 1, 80, 0L)
+        assertFalse(holder.state.value.fromPlaybackEnd)
+        holder.selectPage(2, fromPlaybackEnd = true)
+        assertTrue(holder.state.value.fromPlaybackEnd)
+        holder.selectPage(3)
+        assertFalse(holder.state.value.fromPlaybackEnd)
+        holder.selectPage(1, "two", fromPlaybackEnd = true)
+        assertTrue(holder.state.value.fromPlaybackEnd)
+        holder.restoreCid(2)
+        assertFalse(holder.state.value.fromPlaybackEnd)
+    }
+
     @Test fun cloudCannotOverwriteExplicitOrLocalPosition() {
         val holder = VideoPlaybackSelectionStateHolder("one", 1, 80, 123L)
         holder.offerCloudResume(500L)

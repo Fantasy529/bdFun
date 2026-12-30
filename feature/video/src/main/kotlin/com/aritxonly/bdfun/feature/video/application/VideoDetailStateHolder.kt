@@ -184,6 +184,12 @@ class VideoDetailStateHolder(
     }
 
     /** 清晰度只换播放源；分 P 保持原先先换源、再加载弹幕的顺序。 */
+    // 切换分 P 时不能让新 cid 提前绑定上一集的播放地址。
+    fun clearPageSource() {
+        streamRevision++
+        publish { it.copy(playInfo = null, playError = null) }
+    }
+
     suspend fun switchStream(request: VideoStreamRequest, reloadDanmaku: Boolean): Boolean {
         val version = ++streamRevision
         val commentsVersion = if (reloadDanmaku) ++danmakuRevision else danmakuRevision
@@ -205,6 +211,7 @@ class VideoDetailStateHolder(
         val result = repository.videoDetail(bvid)
         if (selection != revision || result !is Outcome.Success) return false
         val detail = result.value
+        clearPageSource()
         restoreDetail(detail)
         onDetail(detail)
         if (!switchStream(request.copy(detail = detail), reloadDanmaku = true)) return false
@@ -231,6 +238,7 @@ class VideoDetailStateHolder(
         val result = repository.pgcEpisode(epId)
         if (selection != revision || result !is Outcome.Success) return false
         val detail = result.value
+        clearPageSource()
         restoreDetail(detail)
         onDetail(detail)
         if (!switchStream(request.copy(detail = detail), reloadDanmaku = true)) return false

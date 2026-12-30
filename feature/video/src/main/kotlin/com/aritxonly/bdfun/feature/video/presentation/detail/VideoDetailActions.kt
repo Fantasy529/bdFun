@@ -122,7 +122,7 @@ class VideoDetailViewActions(
     }
 
     /** 切到多 P 视频的某一集：换 cid、重置进度、重新拉播放流。 */
-    fun switchPage(page: com.aritxonly.bdfun.core.model.video.VideoPage) {
+    fun switchPage(page: com.aritxonly.bdfun.core.model.video.VideoPage, fromPlaybackEnd: Boolean = false) {
         val d = detail ?: return
         if (page.cid == currentCid) return
         // 合集里的跨 bvid 单集：在当前播放器内切换，不跳新 Activity
@@ -135,7 +135,7 @@ class VideoDetailViewActions(
                     VideoStreamRequest(d, qualityId, page.cid, page.duration,
                         settings.codecPreference, settings.cdnService),
                 ) { loaded ->
-                    selectionController.selectPage(page.cid, loaded.bvid)
+                    selectionController.selectPage(page.cid, loaded.bvid, fromPlaybackEnd)
                     host.progressMs = 0L
                 }
             }
@@ -148,7 +148,7 @@ class VideoDetailViewActions(
                     VideoStreamRequest(d, qualityId, page.cid, page.duration,
                         settings.codecPreference, settings.cdnService),
                 ) { loaded ->
-                    selectionController.selectPage(page.cid, loaded.bvid)
+                    selectionController.selectPage(page.cid, loaded.bvid, fromPlaybackEnd)
                     host.progressMs = 0L
                 }
                 if (switched) {
@@ -158,7 +158,8 @@ class VideoDetailViewActions(
             }
             return
         }
-        selectionController.selectPage(page.cid)
+        detailController.clearPageSource()
+        selectionController.selectPage(page.cid, fromPlaybackEnd = fromPlaybackEnd)
         host.progressMs = 0L
         scope.launch {
             detailController.switchStream(
