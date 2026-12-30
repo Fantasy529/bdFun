@@ -24,8 +24,10 @@ class PrivateChatLaunchRegression : Instrumentation() {
         if (suite == "library-slide") { verifyLibrarySlide(); return }
         if (suite == "origin-switch") { AdaptiveShellRegression(this, "device").verifyOriginSwitch(); return }
         if (suite == "origin-chrome-press") { AdaptiveShellRegression(this, "device").verifyOriginChromePress(); return }
+        if (suite == "mirror") { verifyMirrorOutput(); return }
         if (suite == "scroll-material") { AdaptiveShellRegression(this, "device").verifyScrollMaterial(); return }
         if (suite == "origin-pages") { AdaptiveShellRegression(this, "device").verifyOriginPages(); return }
+        if (suite == "collections") { AdaptiveShellRegression(this, "device").verifyCollections(); return }
         if (suite == "action-menus") { AdaptiveShellRegression(this, "device").verifyActionMenus(); return }
         if (suite == "photo-viewer") { AdaptiveShellRegression(this, "device").verifyPhotoViewer(); return }
         if (suite == "motion-check") { verifyMotion(); return }
