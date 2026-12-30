@@ -96,6 +96,9 @@ class VideoDetailViewActions(
             }
         }
     }
+    fun folderCreated(id: Long, title: String) =
+        interactionController.folderCreated(com.aritxonly.bdfun.core.model.library.FavoriteFolder(id, title, 0, ""))
+
     fun toggleFolder(folderId: Long) = performInteraction { interactionController.toggleFolder(folderId) }
 
     /** 视频页收藏夹面板：勾选只在本地，点「完成」时一次提交。 */
