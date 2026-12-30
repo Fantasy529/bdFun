@@ -669,6 +669,13 @@ window.SETTINGS_CATALOG = [
             "type": "switch",
             "title": "显示评论 IP 属地",
             "default": true
+          },
+          {
+            "pref_name": "show_content_declaration",
+            "type": "switch",
+            "title": "显示内容声明",
+            "subtitle": "在视频简介区显示内容声明/风险提示",
+            "default": true
           }
         ]
       },
