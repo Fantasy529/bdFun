@@ -33,19 +33,12 @@ internal fun BdFunActivity.launchSlide(intent: Intent, launch: (Intent, Boolean)
     val type = runCatching { classLoader.loadClass(component.className) }.getOrNull() ?: return false
     if (!BdFunActivity::class.java.isAssignableFrom(type) || MainActivity::class.java.isAssignableFrom(type)) return false
     val request = Intent(intent)
-    captureOneTakeWindow(this) { image ->
-        if (!alive || secureWindow || image == null) {
-            image?.recycle()
-            if (!isDestroyed) launch(request, false)
-        } else {
-            ActivitySlide.attach(this, request, image)
-            launch(request, true)
-        }
-    }
+    ActivitySlide.attach(this, request)
+    launch(request, true)
     return true
 }
 
-private class SlideOrigin(source: BdFunActivity, val image: Bitmap) {
+private class SlideOrigin(source: BdFunActivity) {
     val owner = WeakReference(source)
     val width = source.slideRoot.width
     val height = source.slideRoot.height
@@ -55,18 +48,18 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
     companion object {
         private const val EXTRA = "bdfun.activity.slide"
         private val pending = mutableMapOf<Long, SlideOrigin>()
-        fun attach(source: BdFunActivity, intent: Intent, image: Bitmap) {
+        fun attach(source: BdFunActivity, intent: Intent) {
             val id = System.nanoTime()
             intent.putExtra(EXTRA, id)
-            pending[id] = SlideOrigin(source, image)
-            Handler(Looper.getMainLooper()).postDelayed({ pending.remove(id)?.image?.recycle() }, 4000)
+            pending[id] = SlideOrigin(source)
+            Handler(Looper.getMainLooper()).postDelayed({ pending.remove(id) }, 4000)
         }
         fun consume(activity: BdFunActivity): ActivitySlide? {
             val id = activity.intent.getLongExtra(EXTRA, 0L)
             if (id == 0L) return null
             activity.intent.removeExtra(EXTRA)
             val origin = pending.remove(id) ?: return null
-            if (activity.secureWindow) { origin.image.recycle(); return null }
+            if (activity.secureWindow) return null
             return ActivitySlide(activity, origin)
         }
     }
@@ -93,15 +86,41 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
         }
     }
 
+    private fun sourceRoot(): FrameLayout? {
+        val source = origin.owner.get() ?: return null
+        if (!source.alive || source.taskId != activity.taskId || source.secureWindow) return null
+        return source.slideRoot.takeIf { it.isAttachedToWindow && it.childCount == 1 &&
+            it.width == root.width && it.height == root.height }
+    }
+
+    private var background: android.graphics.drawable.Drawable? = null
+
     private fun prepare(): SlideLayers? {
+        layers?.let { return it }
         if (activity.secureWindow || root.width != origin.width || root.height != origin.height) return null
         val page = root.getChildAt(0) ?: return null
-        return layers ?: SlideLayers(root, page, origin.image).also { layers = it }
+        val parent = sourceRoot() ?: return null
+        // 只在转场期间唤醒下层窗口，避免常驻透明窗口让整条返回栈持续绘制。
+        background = activity.window.decorView.background
+        activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        if (!activity.setTranslucent(true)) {
+            activity.window.setBackgroundDrawable(background)
+            background = null
+            return null
+        }
+        return SlideLayers(root, page, parent.getChildAt(0)).also { layers = it }
     }
 
     private fun reset() {
-        layers?.remove()
+        layers?.let {
+            it.remove()
+            if (activity.alive) {
+                activity.window.setBackgroundDrawable(background)
+                activity.setTranslucent(false)
+            }
+        }
         layers = null
+        background = null
         captureId++
         capturing = false
         afterCapture = null
@@ -163,7 +182,7 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
         val motion = if (previewing) NavMotion.Default.commit else NavMotion.Default.programmatic
         val source = origin.owner.get()
         if (!activity.alive) { image?.recycle(); return }
-        val parent = source?.takeIf { it.alive && it.taskId == activity.taskId && !it.secureWindow }?.slideRoot
+        val parent = sourceRoot()
         if (image == null || activity.secureWindow || source == null || parent == null || !parent.isAttachedToWindow ||
             parent.width != origin.width || parent.height != origin.height || parent.childCount != 1) {
             image?.recycle()
@@ -171,7 +190,13 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
             return
         }
         // Overlay 不参与触摸分派。交接后由来源页持有动画，列表恢复焦点即可操作。
-        val tail = SlideLayers(parent, parent.getChildAt(0), null, image)
+        layers?.remove()
+        layers = null
+        val snapshot = ImageView(parent.context).apply {
+            setImageBitmap(image)
+            scaleType = ImageView.ScaleType.FIT_XY
+        }
+        val tail = SlideLayers(parent, snapshot, parent.getChildAt(0))
         val start = fraction
         tail.render(start)
         source.lifecycleScope.launch(AndroidUiDispatcher.CurrentThread) {
@@ -196,7 +221,6 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
     fun dispose() {
         animator?.cancel()
         reset()
-        origin.image.recycle()
     }
 }
 
@@ -210,21 +234,16 @@ private suspend fun animateSlide(start: Float, end: Float, motion: NavSettleSpec
 
 /** 同一套几何和压暗分别用于前台预览、来源页接管。 */
 private class SlideLayers(
-    private val host: FrameLayout, private val page: View, background: Bitmap?, foreground: Bitmap? = null,
+    private val host: FrameLayout, private val front: View, private val back: View,
 ) {
     private val rtl = host.layoutDirection == View.LAYOUT_DIRECTION_RTL
-    private val live = foreground != null
     private val veil = View(host.context).apply { setBackgroundColor(android.graphics.Color.BLACK) }
-    private val image = ImageView(host.context).apply {
-        setImageBitmap(foreground ?: background)
-        scaleType = ImageView.ScaleType.FIT_XY
-    }
-    private val front = if (live) image else page
-    private val back = if (live) page else image
+    private val snapshot = front as? ImageView
     private val previousOutline = front.outlineProvider
     private val previousClip = front.clipToOutline
     private val previousAlpha = back.alpha
-    private val previousX = page.translationX
+    private val frontX = front.translationX
+    private val backX = back.translationX
 
     init {
         val radius = host.rootWindowInsets.deviceCornerRadiusPx().takeIf { it > 0f }
@@ -236,14 +255,13 @@ private class SlideLayers(
             }
         }
         front.clipToOutline = true
-        if (live) {
+        if (snapshot != null) {
             host.overlay.add(veil)
-            host.overlay.add(image)
+            host.overlay.add(snapshot)
         } else {
-            host.addView(image, 0, FrameLayout.LayoutParams(-1, -1))
-            host.addView(veil, 1, FrameLayout.LayoutParams(-1, -1))
+            host.addView(veil, 0, FrameLayout.LayoutParams(-1, -1))
         }
-        for (view in listOf(image, veil)) {
+        for (view in listOfNotNull(snapshot, veil)) {
             view.measure(View.MeasureSpec.makeMeasureSpec(host.width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(host.height, View.MeasureSpec.EXACTLY))
             view.layout(0, 0, host.width, host.height)
@@ -262,16 +280,14 @@ private class SlideLayers(
     fun remove() {
         front.outlineProvider = previousOutline
         front.clipToOutline = previousClip
-        page.translationX = previousX
+        front.translationX = frontX
+        back.translationX = backX
         back.alpha = previousAlpha
-        if (live) {
-            host.overlay.remove(image)
+        if (snapshot != null) {
+            host.overlay.remove(snapshot)
             host.overlay.remove(veil)
-        } else {
-            host.removeView(image)
-            host.removeView(veil)
-        }
-        image.setImageDrawable(null)
+            snapshot.setImageDrawable(null)
+        } else host.removeView(veil)
     }
 }
 
