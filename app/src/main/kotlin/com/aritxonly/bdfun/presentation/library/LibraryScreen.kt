@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import kotlinx.coroutines.flow.filterNot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.core.application.prepareEntry
 import com.aritxonly.bdfun.feature.library.application.*
 
 @Composable
@@ -103,13 +104,17 @@ internal fun LibraryPagerPage(
         actions = LibraryModeActions(runtime.data, runtime::selectMode, runtime.interaction::toggleSelected,
             runtime::selectFolder, runtime.navigation.onOpenVideo, { runtime.loadMore(mode) },
             { items, bvid, title ->
-                runtime.dependencies.localCollection.clear()
-                runtime.dependencies.playbackQueue.set(items, bvid, title, libraryAutoContinue(context, mode))
+                runtime.dependencies.playbackQueue.prepareEntry(
+                    libraryPlaybackSource(mode), items, bvid, title,
+                    runtime.dependencies.localCollection, libraryAutoContinue(context, mode),
+                )
             },
             onHistoryCategory = runtime.interaction::setHistoryCategory,
             onPrepareCollection = { items, bvid, title ->
-                runtime.dependencies.playbackQueue.set(items, bvid, title, libraryAutoContinue(context, mode))
-                runtime.dependencies.localCollection.set(bvid, items, title)
+                runtime.dependencies.playbackQueue.prepareEntry(
+                    libraryPlaybackSource(mode), items, bvid, title,
+                    runtime.dependencies.localCollection, libraryAutoContinue(context, mode),
+                )
                 if (mode == 0) runtime.completeFavoritePlaylist(bvid, title)
             },
         ),
@@ -168,9 +173,10 @@ internal fun LibrarySearchOverlay(
                 2 -> data.watchLater.map { it.toVideoItem() }
                 else -> results
             }
-            runtime.dependencies.playbackQueue.set(queue, video.bvid, title, libraryAutoContinue(context, mode))
-            if (title.isNotEmpty()) runtime.dependencies.localCollection.set(video.bvid, queue, title)
-            else runtime.dependencies.localCollection.clear()
+            runtime.dependencies.playbackQueue.prepareEntry(
+                libraryPlaybackSource(mode), queue, video.bvid, title,
+                runtime.dependencies.localCollection, libraryAutoContinue(context, mode),
+            )
             if (mode == 0) runtime.completeFavoritePlaylist(video.bvid, title)
             runtime.navigation.onOpenVideo(video)
         },
