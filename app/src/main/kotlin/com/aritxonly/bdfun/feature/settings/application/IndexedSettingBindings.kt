@@ -59,6 +59,8 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
         { repository.playback.showDiscAfterVideo = (it as SettingValue.Flag).value }),
     "background_pip" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.backgroundPip) },
         { repository.playback.backgroundPip = (it as SettingValue.Flag).value }),
+    "pip_play_pause_action" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.pipPlayPauseAction) },
+        { repository.playback.pipPlayPauseAction = (it as SettingValue.Flag).value }),
     "exit_video_control" to IndexedSettingBinding({ SettingValue.Number(repository.playback.exitVideoControl) },
         { repository.playback.exitVideoControl = (it as SettingValue.Number).value }),
     "disc_breath_enabled" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.discBreathEnabled) },
