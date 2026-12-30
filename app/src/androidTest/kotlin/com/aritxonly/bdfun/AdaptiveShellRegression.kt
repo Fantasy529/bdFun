@@ -877,8 +877,7 @@ internal class AdaptiveShellRegression(private val test: Instrumentation, privat
         return null
     }
 
-    private fun click(label: String) {
-        val node = awaitNode(label)
+    internal fun click(label: String, node: AccessibilityNodeInfo = awaitNode(label)) {
         val bounds = Rect().also(node::getBoundsInScreen)
         check(!bounds.isEmpty) { "控件没有点击区域：$label" }
         val down = SystemClock.uptimeMillis()
