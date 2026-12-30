@@ -129,7 +129,12 @@ private fun MineSectionContent(
         MineSection.WatchLater -> MinePreviewKind.WatchLater
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    MinePreviewCard(kind, previews[kind], navigation, dependencies.playbackQueue::set, {
+    MinePreviewCard(kind, previews[kind], navigation, { items, bvid ->
+        if (kind == MinePreviewKind.History) {
+            dependencies.playbackQueue.clear()
+            dependencies.localCollection.clear()
+        } else dependencies.playbackQueue.set(items, bvid)
+    }, {
         val initial = previews[kind].takeIf { it.loaded }?.likes
         com.aritxonly.bdfun.MineListActivity.open(context, section, mid, likes = initial)
     }) { retry(kind) }

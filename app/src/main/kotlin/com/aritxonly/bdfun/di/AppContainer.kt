@@ -311,7 +311,7 @@ internal class AppContainer(
             com.aritxonly.bdfun.feature.mine.application.MinePreviewStateHolder(
                 com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api), { api.recentLikes(requireNotNull(profile).mid, 1) },
                 { !closed && sessionController.identity == identity && identity.mid == profile?.mid })
-        }, playbackQueue, api::subscriptions, api::firstSeasonVideo, api::followingPage, api::recentLikes)
+        }, playbackQueue, localVideoCollection, api::subscriptions, api::firstSeasonVideo, api::followingPage, api::recentLikes)
     }
     val libraryDependencies by lazy {
         com.aritxonly.bdfun.ui.LibraryDependencies(::libraryStateHolder, { scope, historyScope ->

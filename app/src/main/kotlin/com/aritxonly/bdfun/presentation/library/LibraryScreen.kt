@@ -104,7 +104,8 @@ internal fun LibraryPagerPage(
             runtime::selectFolder, runtime.navigation.onOpenVideo, { runtime.loadMore(mode) },
             { items, bvid, title ->
                 runtime.dependencies.localCollection.clear()
-                runtime.dependencies.playbackQueue.set(items, bvid, title, libraryAutoContinue(context, mode))
+                if (mode == 1) runtime.dependencies.playbackQueue.clear()
+                else runtime.dependencies.playbackQueue.set(items, bvid, title, libraryAutoContinue(context, mode))
             },
             onHistoryCategory = runtime.interaction::setHistoryCategory,
             onPrepareCollection = { items, bvid, title ->
@@ -168,7 +169,8 @@ internal fun LibrarySearchOverlay(
                 2 -> data.watchLater.map { it.toVideoItem() }
                 else -> results
             }
-            runtime.dependencies.playbackQueue.set(queue, video.bvid, title, libraryAutoContinue(context, mode))
+            if (mode == 1) runtime.dependencies.playbackQueue.clear()
+            else runtime.dependencies.playbackQueue.set(queue, video.bvid, title, libraryAutoContinue(context, mode))
             if (title.isNotEmpty()) runtime.dependencies.localCollection.set(video.bvid, queue, title)
             else runtime.dependencies.localCollection.clear()
             if (mode == 0) runtime.completeFavoritePlaylist(video.bvid, title)
