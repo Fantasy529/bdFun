@@ -1,6 +1,9 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.CardLevel
+import com.aritxonly.bdfun.design.CardParent
+import com.aritxonly.bdfun.design.clipCard
+import com.aritxonly.bdfun.design.rememberCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -17,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -32,6 +34,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun FeedVideoCard(
     video: VideoItem,
+    parent: CardParent?,
     isCollection: Boolean,
     isCharge: Boolean = false,
     autoPlay: Boolean,
@@ -41,6 +44,7 @@ internal fun FeedVideoCard(
 ) {
     var inlineController by remember(video.bvid) { mutableStateOf<com.aritxonly.bdfun.core.application.InlinePlaybackController?>(null) }
     val colors = MiuixTheme.colorScheme
+    val shape = rememberCardShape(defaultRadius = 12.dp, level = CardLevel.Inner, parent = parent)
     val metricsGradient = remember {
         Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)))
     }
@@ -49,7 +53,7 @@ internal fun FeedVideoCard(
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
             .reuseMediaCardLayer(enabled = !autoPlay)
-            .clip(teakContainerShape(12.dp))
+            .clipCard(shape)
             .background(colors.surfaceContainerHigh)
             .clickable(interactionSource = null, indication = null) {
                 val position = inlineController?.takePlayingPositionMs()

@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 
 import com.aritxonly.teakui.chrome.TrackTeakPageScroll
@@ -28,7 +28,7 @@ internal fun MySentScreen(controller: SentHistoryStateHolder, onOpenVideo: (Vide
     val listState = rememberLazyListState()
     TrackTeakPageScroll(listState)
     val classic = TeakUiStyle.isClassic
-    val cardShape = TeakUiStyle.design.cardShape(teakContainerShape(18.dp))
+    val cardShape = TeakUiStyle.design.cardShape(rememberCardShape(18.dp))
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().statusBarsPadding(),

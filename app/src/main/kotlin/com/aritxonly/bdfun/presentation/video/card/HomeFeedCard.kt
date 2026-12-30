@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerRadius
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -8,8 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -26,11 +23,10 @@ internal fun HomeFeedCard(
     moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState? = null,
     onMoreMorphTrigger: (() -> Unit)? = null,
 ) {
-    val density = LocalDensity.current
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
     val oneTake = rememberOneTakeAnchor()
-    val radiusPx = with(density) { teakContainerRadius(if (largeCards) 14.dp else 16.dp).toPx() }
+    val radiusPx = rememberCardRadiusPx(oneTake, if (largeCards) LargeCardShape else FeedCardShape)
     val bgArgb = colors.background.toArgb()
     // 刚点“不感兴趣”的卡留在原位：封面重度模糊，卡内只保留一个撤销入口。
     val blurred = video.bvid in com.aritxonly.bdfun.feature.home.presentation.LocalHomeBlurredBvids.current
@@ -43,7 +39,7 @@ internal fun HomeFeedCard(
         oneTake.open(
             context = context,
             video = video,
-            radiusPx = radiusPx,
+            radiusPx = radiusPx(),
             backgroundColor = bgArgb,
         ) { onOpen() }
     }

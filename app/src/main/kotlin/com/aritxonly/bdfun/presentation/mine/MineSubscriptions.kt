@@ -21,7 +21,7 @@ import com.aritxonly.bdfun.presentation.common.FullBleedRow
 import com.aritxonly.bdfun.presentation.pgc.BangumiVipBadge
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 import kotlinx.coroutines.CancellationException
 import androidx.compose.material3.Text
@@ -59,7 +59,7 @@ internal fun MineSubscriptions(section: MineSection, mid: Long, dependencies: Mi
         MinePreviewHeader(if (anime) "我的追番" else "我的订阅") {
             MineListActivity.open(context, section, mid, series = pages.snapshot())
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(teakContainerShape()))
+        BoxWithConstraints(Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(rememberCardShape()))
             .background(MiuixTheme.colorScheme.surfaceContainer).padding(16.dp), contentAlignment = Alignment.Center) {
             val width = ((maxWidth - 12.dp).coerceAtLeast(0.dp) / 2).coerceAtMost(180.dp)
             val seriesWidth = (maxWidth * .79f).coerceAtMost(290.dp)
@@ -105,12 +105,13 @@ internal fun rememberMineSeriesClick(anime: Boolean, dependencies: MineDependenc
 @Composable
 internal fun MineSeriesRow(series: MineSeries, anime: Boolean, select: (MineSeries) -> Unit, modifier: Modifier = Modifier) {
     val anchor = rememberOneTakeAnchor()
+    val cover = rememberCoverClip(22.dp)
     val context = LocalContext.current
     Row(modifier.then(anchor.modifier).clickable(interactionSource = null, indication = null) {
-        if (anime) anchor.openSeason(context, series.id) { select(series) } else select(series)
+        if (anime) anchor.openSeason(context, series.id, cover.radiusPx()) { select(series) } else select(series)
     }) {
         Box(Modifier.width(if (anime) BangumiRowCoverWidth else 142.dp).aspectRatio(if (anime) .75f else 16f / 9f)
-            .clip(teakContainerShape()).background(MiuixTheme.colorScheme.surfaceContainerHigh)) {
+            .then(cover.modifier).background(MiuixTheme.colorScheme.surfaceContainerHigh)) {
             AsyncImage(rememberImageRequest(series.cover), null, Modifier.fillMaxSize(),
                 contentScale = if (anime) ContentScale.Fit else ContentScale.Crop)
             if (series.vip) BangumiVipBadge()

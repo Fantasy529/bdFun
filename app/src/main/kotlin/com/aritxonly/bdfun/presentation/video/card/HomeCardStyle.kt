@@ -1,13 +1,14 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.design.AdaptiveCardShape
+import com.aritxonly.bdfun.design.rememberCardShape
 
-/** 保留首页小卡与历史/收藏复用卡片的原尺寸。 */
-internal val FeedCardShape: Shape
-    @Composable get() = teakContainerShape(16.dp)
+internal val FeedCardShape: AdaptiveCardShape
+    @Composable get() = rememberCardShape(16.dp)
+
+internal val LargeCardShape: AdaptiveCardShape
+    @Composable get() = rememberCardShape(14.dp)
+
 internal val TitleBlockHeight = 36.dp

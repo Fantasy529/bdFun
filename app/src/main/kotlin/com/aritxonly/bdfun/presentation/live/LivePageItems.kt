@@ -1,8 +1,9 @@
 package com.aritxonly.bdfun.presentation.live
 
 import com.aritxonly.bdfun.ui.openRoom
+import com.aritxonly.bdfun.ui.rememberCardRadiusPx
 
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +73,7 @@ internal fun LazyGridScope.liveFollowSection(state: LivePageStateHolder, onOpenR
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(teakContainerShape(18.dp))
+                    .clip(rememberCardShape(18.dp))
                     .background(MiuixTheme.colorScheme.surfaceContainer),
             ) {
                 LazyRow(
@@ -197,6 +198,8 @@ internal fun LiveGridCard(live: LiveCard, modifier: Modifier = Modifier, onClick
     val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
     val context = androidx.compose.ui.platform.LocalContext.current
     val colors = MiuixTheme.colorScheme
+    val cardShape = FeedCardShape
+    val radiusPx = rememberCardRadiusPx(anchor, cardShape)
     val density = LocalDensity.current
     val titleHeight = with(density) { maxOf(36.dp, 18.sp.toDp() * 2 + 4.dp) }
     val ownerHeight = with(density) { maxOf(22.dp, 20.sp.toDp()) }
@@ -204,9 +207,9 @@ internal fun LiveGridCard(live: LiveCard, modifier: Modifier = Modifier, onClick
         modifier = modifier
             .then(anchor.modifier)
             .reuseMediaCardLayer()
-            .clip(FeedCardShape)
+            .clip(cardShape)
             .background(colors.surfaceContainer)
-            .clickable(interactionSource = null, indication = null, onClick = { anchor.openRoom(context, live.roomId, onClick) }),
+            .clickable(interactionSource = null, indication = null, onClick = { anchor.openRoom(context, live.roomId, radiusPx(), onClick) }),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(colors.surfaceContainerHigh)) {
             AsyncImage(

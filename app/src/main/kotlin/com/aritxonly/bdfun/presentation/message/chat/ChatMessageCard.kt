@@ -1,12 +1,14 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.CardParent
+import com.aritxonly.bdfun.design.clipCard
+import com.aritxonly.bdfun.design.rememberCardParent
+import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.bdfun.openInAppWebPage
 
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -21,15 +23,17 @@ import com.aritxonly.bdfun.ui.showToast
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun ChatMessageCardContent(card: ChatMessageCard) {
+internal fun ChatMessageCardContent(card: ChatMessageCard, parent: CardParent? = null) {
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
-    Column(Modifier.widthIn(max = 272.dp).clip(teakContainerShape(14.dp))
+    val shape = rememberCardShape(14.dp, parent = parent)
+    val container = if (card.children.isEmpty()) null else rememberCardParent(shape)
+    Column(Modifier.widthIn(max = 272.dp).then(container?.modifier ?: Modifier).clipCard(shape)
         .background(colors.surfaceContainerHigh).clickable(enabled = card.url.isNotBlank()) { openChatCard(context, card.url) }.padding(12.dp)) {
         if (card.image.isNotBlank()) AsyncImage(rememberImageRequest(card.image), "消息图片", modifier = Modifier.fillMaxWidth())
         if (card.title.isNotBlank()) Text(card.title, color = colors.onBackground)
         if (card.text.isNotBlank()) Text(card.text, color = colors.onBackgroundVariant)
-        card.children.forEach { child -> ChatMessageCardContent(child) }
+        card.children.forEach { child -> ChatMessageCardContent(child, container) }
     }
 }
 
