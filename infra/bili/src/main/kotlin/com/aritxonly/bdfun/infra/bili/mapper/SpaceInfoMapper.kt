@@ -139,7 +139,7 @@ internal fun spaceCollectionBanner(images: JSONObject?): String {
 /**
  * 主页 IP 属地在带 access_key 的 App 空间响应里，真实位置是
  * `card.space_tag`（及 `space_tag_bottom`）数组中 type=location 的 title，
- * 与 PiliPlus 的 SpaceCard 解析一致；并不存在 card.ip_location 字段，
+ * 并不存在 card.ip_location 字段，
  * 只读 ip_location 会恒为空。旧字段保留作兼容兜底，拿不到就为空、页面不占位。
  */
 internal fun readSpaceProfileIpLocation(appSpace: JSONObject?, info: JSONObject): String {

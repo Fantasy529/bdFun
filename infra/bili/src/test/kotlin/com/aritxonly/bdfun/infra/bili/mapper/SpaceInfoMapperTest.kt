@@ -98,7 +98,7 @@ class SpaceInfoMapperTest {
     }
     @Test fun ipLocationReadFromSpaceTagLocationTitle() {
         // App 空间真实字段：card.space_tag 中 type=location 的 title，
-        // 与 PiliPlus SpaceCard 解析一致；real_name 标签不能误读为属地。
+        // real_name 标签不能误读为属地。
         val p = payloads()
         val card = p.appSpace!!.getJSONObject("card")
         card.put("space_tag", JSONArray()
