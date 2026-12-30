@@ -62,7 +62,11 @@ internal class AppContainer(
         com.aritxonly.bdfun.feature.live.application.LiveRoomStateHolder(id, liveFallbackRoom(),
             liveReads, connection, playback, scope,
             { if (loginStatus.isLoggedIn()) session.value?.mid ?: 0L else 0L }, log = { LogCollector.record("LIVE", it) })
-    val collections: com.aritxonly.bdfun.core.domain.AccountCollections = com.aritxonly.bdfun.infra.bili.BiliAccountCollections(api)
+    val collectionDependencies = com.aritxonly.bdfun.ui.CollectionDependencies(
+        groups = com.aritxonly.bdfun.infra.bili.BiliFollowGroupRepository(api),
+        folders = com.aritxonly.bdfun.infra.bili.BiliFavoriteFolderRepository(api),
+        followActions = com.aritxonly.bdfun.feature.relations.application.FollowMenuCoordinator(api.followResults),
+    )
     val accountRepository: AccountRepository = BiliAccountRepository(api::nav, api::qrGenerate, api::qrPoll, api::logout)
     fun relationFeedStateHolder(mid: Long, fans: Boolean, frequent: Boolean): com.aritxonly.bdfun.feature.relations.application.RelationFeedStateHolder {
         val identity = sessionController.identity

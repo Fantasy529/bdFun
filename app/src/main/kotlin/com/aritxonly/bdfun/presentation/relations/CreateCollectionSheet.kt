@@ -31,7 +31,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun CreateCollectionSheet(
     show: Boolean, group: Boolean, onDismiss: () -> Unit, onCreated: (Long, String) -> Unit,
 ) {
-    val store = LocalAccountCollections.current
+    val store = LocalCollectionDependencies.current
     val noun = if (group) "分组" else "收藏夹"
     val field = rememberTextFieldState()
     val name = field.text.toString()
@@ -81,7 +81,8 @@ internal fun CreateCollectionSheet(
                         busy = true
                         scope.launch {
                             try {
-                                val result = if (group) store.createGroup(title) else store.createFolder(title, !isPublic)
+                                val result = if (group) store.groups.createGroup(title)
+                                else store.folders.createFolder(title, !isPublic)
                                 when (result) {
                                     is Outcome.Success -> { onCreated(result.value, title); onDismiss() }
                                     is Outcome.Failure -> error = result.error.messageOr("新建${noun}失败")

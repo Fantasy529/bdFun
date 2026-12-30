@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.bdfun.core.domain.FollowSettings
@@ -25,10 +24,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val LocalGroupsChanged = staticCompositionLocalOf<() -> Unit> { {} }
 
-internal val LocalAccountCollections = staticCompositionLocalOf<com.aritxonly.bdfun.core.domain.AccountCollections> {
-    AppGraph.collections
-}
-
 @Composable
 internal fun followMenu(mid: Long, followed: Boolean, toggle: () -> Unit): () -> Unit {
     var open by remember(mid) { mutableStateOf(false) }
@@ -38,7 +33,8 @@ internal fun followMenu(mid: Long, followed: Boolean, toggle: () -> Unit): () ->
 
 @Composable
 private fun FollowOptions(mid: Long, followed: Boolean, toggle: () -> Unit, close: () -> Unit) {
-    val store = LocalAccountCollections.current
+    val dependencies = LocalCollectionDependencies.current
+    val groups = dependencies.groups
     val groupsChanged = LocalGroupsChanged.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -54,7 +50,7 @@ private fun FollowOptions(mid: Long, followed: Boolean, toggle: () -> Unit, clos
         if (autoFollowing) return@LaunchedEffect
         settings = null
         error = null
-        if (followed) when (val result = store.settings(mid)) {
+        if (followed) when (val result = groups.settings(mid)) {
             is Outcome.Success -> settings = result.value
             is Outcome.Failure -> error = result.error.messageOr("读取失败")
         }
@@ -64,7 +60,7 @@ private fun FollowOptions(mid: Long, followed: Boolean, toggle: () -> Unit, clos
         if (followed) return null
         autoFollowing = true
         try {
-            return when (val result = store.awaitFollow(mid, toggle)) {
+            return when (val result = dependencies.followActions.ensureFollowed(mid) { toggle() }) {
                 is Outcome.Success -> {
                     settings = FollowSettings(false, emptySet())
                     groupsChanged()
@@ -86,7 +82,7 @@ private fun FollowOptions(mid: Long, followed: Boolean, toggle: () -> Unit, clos
                 scope.launch {
                     try {
                         if (!special) ensureFollowed()?.let { message(it); return@launch }
-                        when (val result = store.setSpecial(mid, !special)) {
+                        when (val result = groups.setSpecial(mid, !special)) {
                             is Outcome.Success -> {
                                 groupsChanged()
                                 message(if (special) "已取消特别关注" else "已加入特别关注")
@@ -123,7 +119,7 @@ private fun FollowOption(busy: Boolean, title: String, enabled: Boolean = true, 
 
 @Composable
 private fun GroupPicker(show: Boolean, mid: Long, initial: Set<Long>, ensureFollowed: suspend () -> String?, onDismiss: () -> Unit, onSaved: () -> Unit) {
-    val store = LocalAccountCollections.current
+    val store = LocalCollectionDependencies.current.groups
     val activity = androidx.activity.compose.LocalActivity.current as? com.aritxonly.bdfun.VideoActivity
     val page = if (activity != null) LocalVideoPageState.current else null
     val videoHeight = rememberVideoSheetMaxHeight(page?.playerBottomPx ?: 0f, page?.fullscreen ?: false)

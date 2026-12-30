@@ -117,15 +117,17 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun deleteHistory(aid: Long, business: String = "archive") = api.deleteHistory(aid, business)
     suspend fun deleteWatchLater(aid: Long) = api.deleteWatchLater(aid)
     suspend fun favoriteVideo(aid: Long, folderIds: String) = api.favoriteVideo(aid, folderIds)
-    internal val followResults = kotlinx.coroutines.flow.MutableSharedFlow<Pair<Long, Boolean>>(extraBufferCapacity = 16)
+    val followResults = kotlinx.coroutines.flow.MutableSharedFlow<Pair<Long, Boolean>>(extraBufferCapacity = 16)
 
     suspend fun followUser(mid: Long, follow: Boolean): Boolean {
-        var success = false
-        try {
-            success = api.followUser(mid, follow)
-            return success
-        } finally {
-            if (follow) followResults.tryEmit(mid to success)
+        if (!follow) return api.followUser(mid, follow)
+        return try {
+            api.followUser(mid, follow).also { followResults.tryEmit(mid to it) }
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (failure: Exception) {
+            followResults.tryEmit(mid to false)
+            throw failure
         }
     }
     suspend fun relation(mid: Long) = api.relation(mid)

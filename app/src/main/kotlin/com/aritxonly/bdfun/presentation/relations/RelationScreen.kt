@@ -77,6 +77,8 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
     LaunchedEffect(state.total, state.nextPage, controller) {
         if (order.selected == null && state.nextPage != 1) order.allCount = state.total
     }
+    val editor = rememberCollectionEditor(group = true)
+    val editorState by editor.selection.state.collectAsState()
     val title = if (fans) "粉丝" else "关注"
     DisposableEffect(controller, scope) { onDispose { controller.close(); scope.coroutineContext[kotlinx.coroutines.Job]?.cancel() } }
     LaunchedEffect(controller) { listState.scrollToItem(0); controller.fetch(reset = true) }
@@ -85,12 +87,15 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
         settings = settings,
         onBack = onBack,
         options = ActivityPageOptions(
-            title = title,
+            title = if (editorState.active) "已选择${editorState.checked.size}项" else title,
+            showBackButton = !editorState.active, showScrollTop = !editorState.active,
             underlay = PageUnderlayOptions(progress = searchTransition.progress, alpha = searchTransition.underlayAlpha,
                 blur = searchTransition.blur, topBarAlpha = searchTransition.topBarAlpha),
         ),
-        slots = ActivityPageSlots(topBarActions = {
-            if (!fans) TeakToolGroup {
+        disc = ActivityDiscOptions(showBackgroundDisc = !editorState.active),
+        slots = ActivityPageSlots(topBarLeading = { if (editorState.active) LibraryEditButton(true, editor) },
+            overlay = { CollectionDeleteDock(editor, settings.bottomBarRaise) }, topBarActions = {
+            if (editorState.active) LibraryEditButton(false, editor) else if (!fans) TeakToolGroup {
                 TeakTopGlassButton(onClick = onSearch) { LibrarySearchGlyph() }
                 TeakMorphMenuAnchor(menu) { open ->
                     TeakTopGlassButton(onClick = open) {
@@ -124,7 +129,9 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
         ) {
-            RelationFeedList(RelationScreenRuntime(controller, state, listState, scope, title, fans, order, currentMid, onOpenSpace))
+            CompositionLocalProvider(LocalCollectionEditor provides editor) {
+                RelationFeedList(RelationScreenRuntime(controller, state, listState, scope, title, fans, order, currentMid, onOpenSpace))
+            }
         }
     }
 }
