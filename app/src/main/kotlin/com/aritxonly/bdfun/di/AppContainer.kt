@@ -352,7 +352,7 @@ internal class AppContainer(
             { checkNotNull(videoCache) { "视频下载存储尚未初始化" } },
             { checkNotNull(sentHistory) { "发送记录存储尚未初始化" } },
             backgroundPlayback, playbackQueue, localVideoCollection, ::createPlaybackController, LogCollector::record,
-            com.aritxonly.bdfun.ui.CommentDependencies(
+            com.aritxonly.bdfun.ui.CommentDependencies(commentImageRepository::pictureUrls,
                 com.aritxonly.bdfun.feature.comment.application.CommentStateFactory(
                     commentContentRepository, commentImageRepository, commentLikesStore, ::commentAiBlockConfig),
                 session, commentLikes, commentLikesStore.generationState, { keyword -> searchRepository.mentionUsers(keyword) }, { keyword -> searchRepository.users(keyword) }),
