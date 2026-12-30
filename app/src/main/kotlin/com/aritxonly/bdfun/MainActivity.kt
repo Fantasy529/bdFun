@@ -119,7 +119,7 @@ open class MainActivity : BdFunActivity() {
                             onDismiss = { startupUpdate.value = null },
                             onOpenUpdate = { startActivity(Intent(this@MainActivity, UpdateActivity::class.java)) },
                         )
-                        com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = splashDark)
+                        BdFunSplash(settings, splashDark)
                     }
                 }
             }
@@ -232,4 +232,12 @@ open class MainActivity : BdFunActivity() {
         /** 进程级：自动进入竖屏只做一次，退出竖屏回首页后不再弹回来。 */
         var portraitLaunched = false
     }
+}
+
+/** 开屏遮住首页加载过程，等首屏有内容或明确的错误/空结果后再退出。 */
+@androidx.compose.runtime.Composable
+private fun BdFunSplash(settings: SettingsStore, dark: Boolean) {
+    val home = AppGraph.homeFeedState
+    val ready = !home.loading && (home.videos.isNotEmpty() || home.error != null)
+    com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = dark, ready = ready)
 }
