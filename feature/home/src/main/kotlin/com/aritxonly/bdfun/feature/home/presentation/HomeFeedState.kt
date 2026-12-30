@@ -60,7 +60,6 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
     private var errorState by mutableStateOf(controller.state.value.error)
     private var loadMoreErrorState by mutableStateOf(controller.state.value.loadMoreError)
     private var filteredPageState by mutableStateOf(controller.state.value.filteredPage)
-    private var firstScreenReadyState by mutableStateOf(controller.firstScreenReady.value)
     private var previousState = controller.state.value
     val videos get() = videosState
     val loading get() = loadingState
@@ -68,7 +67,8 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
     val loadingMore get() = loadingMoreState
     val endReached get() = endReachedState
     val refreshRequest get() = refreshRequestState
-    val firstScreenReady get() = firstScreenReadyState
+    /** 启动门禁直接转发控制器的 StateFlow，避免容器换槽后 UI 仍观察旧首页实例。 */
+    val firstScreenReady = controller.firstScreenReady
     val error get() = errorState?.messageOr("网络请求失败")
         ?: if (videosState.isEmpty() && !loadingState) "推荐流为空" else null
     val loadMoreError get() = loadMoreErrorState?.messageOr("加载失败")
@@ -103,9 +103,6 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
                 loadMoreErrorState = next.loadMoreError
                 filteredPageState = next.filteredPage
             }
-        }
-        scope.launch {
-            controller.firstScreenReady.collect { firstScreenReadyState = it }
         }
     }
     fun close() { controller.close(); actions.close() }
