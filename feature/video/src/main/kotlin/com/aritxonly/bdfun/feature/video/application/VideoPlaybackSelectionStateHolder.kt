@@ -26,6 +26,11 @@ class VideoPlaybackSelectionStateHolder(bvid: String, cid: Long, quality: Int, i
         mutableState.update { it.copy(bvid = bvid, cid = cid, resumePositionMs = 0L, fromPlaybackEnd = fromPlaybackEnd) }
     }
 
+    /** 自动切集只强制目标分 P 起播一次；之后换源仍按用户设置和暂停状态处理。 */
+    fun consumePlaybackEnd() {
+        mutableState.update { if (it.fromPlaybackEnd) it.copy(fromPlaybackEnd = false) else it }
+    }
+
     fun restoreCid(cid: Long, requestedCid: Long = 0L, bvid: String = mutableState.value.bvid) {
         mutableState.update {
             // 历史分 P 已不存在时，不能把它的播放时间带到默认分 P。

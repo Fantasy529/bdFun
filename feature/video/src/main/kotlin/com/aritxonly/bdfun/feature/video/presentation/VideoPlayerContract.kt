@@ -25,6 +25,8 @@ class VideoTransportActions(
     val onCacheAll: (Quality) -> Unit = {},
     val onRetrySubtitles: () -> Unit = {},
     val onPageEnded: (VideoPage) -> Unit = onPageSelected,
+    /** 播放器读取过自动起播设置后调用，用来消费一次性的播完续播标记。 */
+    val onAutoPlayConsumed: () -> Unit = {},
 )
 class VideoInteractionActions(
     val onLikeClick: () -> Unit, val onDislikeClick: () -> Unit, val onCommentClick: () -> Unit,

@@ -121,6 +121,9 @@ class VideoDetailViewActions(
         }
     }
 
+    /** 播完自动续播的强制起播只生效一次，避免之后暂停换源时被再次拉起。 */
+    fun consumePlaybackEnd() = selectionController.consumePlaybackEnd()
+
     /** 切到多 P 视频的某一集：换 cid、重置进度、重新拉播放流。 */
     fun switchPage(page: com.aritxonly.bdfun.core.model.video.VideoPage, fromPlaybackEnd: Boolean = false) {
         val d = detail ?: return

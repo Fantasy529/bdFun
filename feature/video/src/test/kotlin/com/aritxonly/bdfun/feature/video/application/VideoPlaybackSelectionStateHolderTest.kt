@@ -13,6 +13,12 @@ class VideoPlaybackSelectionStateHolderTest {
         assertFalse(holder.state.value.fromPlaybackEnd)
         holder.selectPage(1, "two", fromPlaybackEnd = true)
         assertTrue(holder.state.value.fromPlaybackEnd)
+        holder.consumePlaybackEnd()
+        assertFalse(holder.state.value.fromPlaybackEnd)
+        holder.consumePlaybackEnd()
+        assertFalse(holder.state.value.fromPlaybackEnd)
+        holder.selectPage(1, "two", fromPlaybackEnd = true)
+        assertTrue(holder.state.value.fromPlaybackEnd)
         holder.restoreCid(2)
         assertFalse(holder.state.value.fromPlaybackEnd)
     }

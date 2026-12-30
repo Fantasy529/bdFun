@@ -24,6 +24,7 @@ fun BindPlayerSource(
     presentation: VideoPlayerPresentation,
     ui: VideoPlayerUiStateHolder, diagnostics: PlayerDiagnostics, autoPlay: () -> Boolean,
     progress: com.aritxonly.bdfun.core.domain.PlaybackProgressRepository, resumePlayback: () -> Boolean,
+    onAutoPlayConsumed: () -> Unit = {},
 ) {
     val slot = LocalPortraitSlot.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -91,6 +92,7 @@ fun BindPlayerSource(
         ui.preparedVideoUrl.value = url
         ui.preparedAudioUrl.value = audioUrl
         val startAutomatically = autoPlay()
+        onAutoPlayConsumed()
         if (previousKey != mediaKey) ui.waitingForPlay.value = mediaKey.takeUnless { startAutomatically }
         val next = PlaybackSource(
             videoUrl = url, audioUrl = audioUrl, mediaKey = mediaKey,
