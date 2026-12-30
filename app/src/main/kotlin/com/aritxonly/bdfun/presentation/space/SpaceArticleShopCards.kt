@@ -52,7 +52,7 @@ internal fun SpaceArticleRow(
             modifier = Modifier
                 .width(120.dp)
                 .height(68.dp)
-                .clip(rememberCardShape(10.dp, CardLevel.Inner))
+                .clip(rememberCardShape(CardLevel.Inner))
                 .background(colors.surfaceContainerHigh),
         ) {
             if (article.cover.isNotBlank()) {
@@ -94,7 +94,7 @@ internal fun SpaceShopCard(
     Column(
         modifier = modifier
             .reuseMediaCardLayer()
-            .clip(rememberCardShape(14.dp))
+            .clip(rememberCardShape())
             .background(colors.surfaceContainer)
             .clickable(interactionSource = null, indication = null, onClick = onClick),
     ) {

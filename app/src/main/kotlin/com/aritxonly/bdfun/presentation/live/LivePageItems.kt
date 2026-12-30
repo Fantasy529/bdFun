@@ -73,7 +73,7 @@ internal fun LazyGridScope.liveFollowSection(state: LivePageStateHolder, onOpenR
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(rememberCardShape(18.dp))
+                    .clip(rememberCardShape())
                     .background(MiuixTheme.colorScheme.surfaceContainer),
             ) {
                 LazyRow(

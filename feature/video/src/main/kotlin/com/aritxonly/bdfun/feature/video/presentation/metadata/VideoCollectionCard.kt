@@ -52,7 +52,7 @@ internal fun VideoCollectionCard(
             VideoPage(episode.cid, index + 1, episode.title, episode.duration, episode.cover)
         }
     }
-    Column(Modifier.fillMaxWidth().clip(rememberCardShape(14.dp))
+    Column(Modifier.fillMaxWidth().clip(rememberCardShape())
         .background(LocalTeakContentColors.current.groupedBackground)) {
         VideoCollectionHeader(title, episodes.size, currentIndex) { open = true }
     }

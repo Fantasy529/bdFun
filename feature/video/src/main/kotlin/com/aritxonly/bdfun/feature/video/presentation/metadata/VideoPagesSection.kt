@@ -223,7 +223,7 @@ private fun VideoPageRow(
             .then(
                 if (active) {
                     Modifier
-                        .clip(rememberCardShape(12.dp))
+                        .clip(rememberCardShape())
                         .background(colors.primary.copy(alpha = 0.10f))
                 } else Modifier,
             )
@@ -236,7 +236,7 @@ private fun VideoPageRow(
             Modifier
                 .width(112.dp)
                 .height(63.dp)
-                .clip(rememberCardShape(8.dp, CardLevel.Inner)),
+                .clip(rememberCardShape(CardLevel.Inner)),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.design.CardParent
-import com.aritxonly.bdfun.design.rememberCardParent
+import com.aritxonly.bdfun.design.CardLevel
 import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 
@@ -39,10 +38,8 @@ internal fun FeedCard(
     val context = LocalContext.current
     val settings = LocalSettingsBindings.current
     val classic = TeakUiStyle.isClassic
-    val shape = rememberCardShape(defaultRadius = 16.dp)
-    val hasMedia = item.images.isNotEmpty() || item.pgcCover.isNotBlank() ||
-        item.video != null || item.orig != null || item.liveRecommendation != null
-    val visibleParent = if (flat || classic || !hasMedia) null else rememberCardParent(shape)
+    val shape = rememberCardShape()
+    val forwardedLevel = if (flat || classic) CardLevel.Outer else CardLevel.Inner
     val oneTake = rememberOneTakeAnchor()
     val density = LocalDensity.current
     val cardRadiusPx = { if (flat || classic) 0f else shape.radiusPx(oneTake.coordinates, density) }
@@ -53,7 +50,6 @@ internal fun FeedCard(
             // 动态页的顶栏和底栏玻璃会采样卡片正文；静态卡共用离屏层，自动播放时退回原路径。
             .reuseMediaCardLayer(enabled = !presentation.autoPlay, maxPixels = 1_500_000f)
             .fillMaxWidth()
-            .then(visibleParent?.modifier ?: Modifier)
             .then(if (flat) Modifier else Modifier.clip(TeakUiStyle.design.cardShape(shape)).background(colors.surfaceContainer))
             .feedCardGestures(item, actions, presentation, context, oneTake, cardRadiusPx)
             .padding(horizontal = if (flat) 12.dp else if (classic) 16.dp else 12.dp, vertical = 12.dp),
@@ -65,7 +61,7 @@ internal fun FeedCard(
             onMore = actions.onMore,
         )
         FeedCardText(item, presentation.expanded)
-        FeedCardMedia(item, actions, presentation, photo, oneTake, cardRadiusPx, settings.photoViewerDynamicInfo, visibleParent)
+        FeedCardMedia(item, actions, presentation, photo, oneTake, cardRadiusPx, settings.photoViewerDynamicInfo, forwardedLevel)
         FeedCardFooter(item, presentation, actions)
     }
 }
@@ -126,14 +122,14 @@ private fun FeedCardMedia(
     oneTake: OneTakeAnchor,
     cardRadiusPx: () -> Float,
     footerExpandedOnOpen: Boolean,
-    cardParent: CardParent?,
+    forwardedLevel: CardLevel,
 ) {
     val context = LocalContext.current
     if (item.images.isNotEmpty()) {
         val source = rememberPhotoViewerSource()
         val viewerItem = rememberUpdatedState(item)
         Spacer(Modifier.height(8.dp))
-        FeedImageGrid(images = item.images, imageAspectRatios = item.imageAspectRatios, parent = cardParent, onOpen = { url, rect, radius, origins ->
+        FeedImageGrid(images = item.images, imageAspectRatios = item.imageAspectRatios, onOpen = { url, rect, radius, origins ->
             // 查看器由页面级宿主统一持有：这样关闭动画能作用在整页上（背后页面缩小），
             // 卡片只负责把缩略图矩形和圆角交出去。
             photo.open(
@@ -160,7 +156,7 @@ private fun FeedCardMedia(
             )
         })
     }
-    FeedCardPgc(item, actions.onOpen, parent = cardParent) {
+    FeedCardPgc(item, actions.onOpen) {
         // 番剧 / 影视卡进 PGC 详情页；拿不到 season_id 时退回原来的动态详情。
         if (item.pgcSeasonId > 0L) {
             // 动态里可能只推了某一集：带上 epId 才不会每次都回退到第一集/续看集。
@@ -169,7 +165,7 @@ private fun FeedCardMedia(
             )
         } else actions.onOpen()
     }
-    FeedCardAttachments(item, actions, presentation, parent = cardParent) { video ->
+    FeedCardAttachments(item, actions, presentation, forwardedLevel) { video ->
         oneTake.open(context, video, cardRadiusPx()) { actions.onOpenVideo(video) }
     }
 }

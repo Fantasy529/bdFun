@@ -105,7 +105,7 @@ internal fun rememberMineSeriesClick(anime: Boolean, dependencies: MineDependenc
 @Composable
 internal fun MineSeriesRow(series: MineSeries, anime: Boolean, select: (MineSeries) -> Unit, modifier: Modifier = Modifier) {
     val anchor = rememberOneTakeAnchor()
-    val cover = rememberCoverClip(22.dp)
+    val cover = rememberCoverClip()
     val context = LocalContext.current
     Row(modifier.then(anchor.modifier).clickable(interactionSource = null, indication = null) {
         if (anime) anchor.openSeason(context, series.id, cover.radiusPx()) { select(series) } else select(series)

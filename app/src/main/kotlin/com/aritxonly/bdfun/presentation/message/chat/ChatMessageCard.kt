@@ -1,8 +1,7 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.bdfun.design.CardParent
-import com.aritxonly.bdfun.design.clipCard
-import com.aritxonly.bdfun.design.rememberCardParent
+import com.aritxonly.bdfun.design.CardLevel
+import androidx.compose.ui.draw.clip
 import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.bdfun.openInAppWebPage
 
@@ -23,17 +22,16 @@ import com.aritxonly.bdfun.ui.showToast
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun ChatMessageCardContent(card: ChatMessageCard, parent: CardParent? = null) {
+internal fun ChatMessageCardContent(card: ChatMessageCard, level: CardLevel = CardLevel.Outer) {
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
-    val shape = rememberCardShape(14.dp, parent = parent)
-    val container = if (card.children.isEmpty()) null else rememberCardParent(shape)
-    Column(Modifier.widthIn(max = 272.dp).then(container?.modifier ?: Modifier).clipCard(shape)
+    val shape = rememberCardShape(level)
+    Column(Modifier.widthIn(max = 272.dp).clip(shape)
         .background(colors.surfaceContainerHigh).clickable(enabled = card.url.isNotBlank()) { openChatCard(context, card.url) }.padding(12.dp)) {
         if (card.image.isNotBlank()) AsyncImage(rememberImageRequest(card.image), "消息图片", modifier = Modifier.fillMaxWidth())
         if (card.title.isNotBlank()) Text(card.title, color = colors.onBackground)
         if (card.text.isNotBlank()) Text(card.text, color = colors.onBackgroundVariant)
-        card.children.forEach { child -> ChatMessageCardContent(child, container) }
+        card.children.forEach { child -> ChatMessageCardContent(child, level.child) }
     }
 }
 

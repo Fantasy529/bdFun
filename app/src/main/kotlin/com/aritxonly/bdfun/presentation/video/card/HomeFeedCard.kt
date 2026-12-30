@@ -26,7 +26,7 @@ internal fun HomeFeedCard(
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
     val oneTake = rememberOneTakeAnchor()
-    val radiusPx = rememberCardRadiusPx(oneTake, if (largeCards) LargeCardShape else FeedCardShape)
+    val radiusPx = rememberCardRadiusPx(oneTake, FeedCardShape)
     val bgArgb = colors.background.toArgb()
     // 刚点“不感兴趣”的卡留在原位：封面重度模糊，卡内只保留一个撤销入口。
     val blurred = video.bvid in com.aritxonly.bdfun.feature.home.presentation.LocalHomeBlurredBvids.current

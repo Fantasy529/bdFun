@@ -59,7 +59,7 @@ private fun MinePage(
 ) {
     val sections = layout.visibleSections(request.showSentHistory)
     val series = remember(shown?.mid, request.sessionRevision) { MineSeriesPages() }
-    val shape = TeakUiStyle.design.cardShape(rememberCardShape(22.dp))
+    val shape = TeakUiStyle.design.cardShape(rememberCardShape())
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         val statusBarTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
@@ -125,7 +125,7 @@ private fun MineSectionContent(
         MineSection.Shortcuts -> return MineShortcuts(navigation)
         MineSection.Subscriptions, MineSection.Following -> return MineSubscriptions(section, mid, dependencies, navigation, series)
         MineSection.Likes -> MinePreviewKind.Likes
-        MineSection.Sent -> return MineRecent(TeakUiStyle.design.cardShape(rememberCardShape(22.dp)), recent, navigation)
+        MineSection.Sent -> return MineRecent(TeakUiStyle.design.cardShape(rememberCardShape()), recent, navigation)
         MineSection.History -> MinePreviewKind.History
         MineSection.Favorites -> MinePreviewKind.Favorites
         MineSection.WatchLater -> MinePreviewKind.WatchLater
@@ -161,7 +161,7 @@ private fun MineShortcuts(navigation: MineNavigation) {
         Text("常用功能", Modifier.padding(horizontal = if (classic) 16.dp else 7.dp), fontSize = 12.sp,
             color = MiuixTheme.colorScheme.onBackgroundVariant)
         MineQuickActions(
-            TeakUiStyle.design.cardShape(rememberCardShape(22.dp)),
+            TeakUiStyle.design.cardShape(rememberCardShape()),
             navigation,
         )
     }

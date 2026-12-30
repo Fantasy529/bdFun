@@ -8,20 +8,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CardRadiusTest {
-    @Test fun designExamples() {
-        assertRadius(22f, 366f, 310f, CardLevel.Outer)
-        assertRadius(18.5f, 178f, 182f, CardLevel.Outer)
-        assertRadius(15.5f, 342f, 192.375f, CardLevel.Inner)
-        assertRadius(10f, 150f, 84.375f, CardLevel.Inner)
-        assertRadius(11f, 96f, 96f, CardLevel.Inner)
-        assertRadius(9f, 103f, 103f, CardLevel.Nested)
+    @Test fun sameLevelKeepsItsRadiusAcrossLayoutsAndContentHeights() {
+        for ((width, height) in listOf(
+            366f to 310f, 178f to 182f, 342f to 192.375f, 150f to 84.375f,
+            96f to 96f, 103f to 103f, 360f to 56f, 360f to 900f,
+        )) {
+            assertRadius(22f, width, height, CardLevel.Outer)
+            assertRadius(17.5f, width, height, CardLevel.Inner)
+            assertRadius(14f, width, height, CardLevel.Nested)
+        }
+    }
+
+    @Test fun globalRadiusAppliesToEverySizeAndLevel() {
+        for (short in listOf(56f, 96f, 256f, 400f)) {
+            assertEquals(16f, cardRadiusDp(16f, 400f, short, CardLevel.Outer), 0f)
+            assertEquals(13f, cardRadiusDp(16f, 400f, short, CardLevel.Inner), 0f)
+            assertEquals(10f, cardRadiusDp(16f, 400f, short, CardLevel.Nested), 0f)
+        }
     }
 
     @Test fun measuredPixelsUseLayoutDensityAndDetachedAnchorIsSquare() {
-        val shape = AdaptiveCardShape(22.dp, CardLevel.Inner, null)
+        val shape = AdaptiveCardShape(22.dp, CardLevel.Inner)
         for (scale in 1..4) {
             val density = Density(scale.toFloat())
-            assertEquals(10f, shape.radius(IntSize(150 * scale, 84 * scale), density), 0f)
+            assertEquals(17.5f, shape.radius(IntSize(150 * scale, 84 * scale), density), 0f)
             assertEquals(0f, shape.radiusPx(null, density), 0f)
         }
     }
@@ -32,16 +42,19 @@ class CardRadiusTest {
         assertEquals(CardLevel.Nested, CardLevel.Nested.child)
     }
 
-    @Test fun roundingNeverExceedsSizeOrParent() {
-        assertEquals(6.5f, cardRadiusDp(36f, 40f, 360f, CardLevel.Inner), 0f)
-        assertEquals(9.5f, cardRadiusDp(22f, 330f, 220f, CardLevel.Inner, 12f), 0f)
-        assertEquals(0f, cardRadiusDp(22f, 330f, 220f, CardLevel.Inner, 0f), 0f)
+    @Test fun onlyVerySmallBoundsLimitTheLevelRadius() {
+        assertRadius(22f, 55f, 360f, CardLevel.Outer)
+        assertRadius(21.5f, 54f, 360f, CardLevel.Outer)
+        assertRadius(17.5f, 44f, 360f, CardLevel.Inner)
+        assertRadius(14f, 35f, 360f, CardLevel.Nested)
+        assertRadius(12.5f, 32f, 360f, CardLevel.Outer)
+        assertRadius(12.5f, 32f, 360f, CardLevel.Inner)
     }
 
     @Test fun zeroAndInvalidBoundsAreSquare() {
         assertEquals(0f, cardRadiusDp(0f, 100f, 100f, CardLevel.Outer), 0f)
         assertEquals(0f, cardRadiusDp(Float.NaN, 100f, 100f, CardLevel.Outer), 0f)
-        for (width in listOf(-1f, 0f, Float.NaN)) assertRadius(0f, width, 100f, CardLevel.Inner)
+        for (width in listOf(-1f, 0f, Float.NaN, Float.POSITIVE_INFINITY)) assertRadius(0f, width, 100f, CardLevel.Inner)
     }
 
     @Test fun largerCardsAndShallowerLevelsNeverReduceRadius() {
@@ -52,7 +65,7 @@ class CardRadiusTest {
                     val radius = cardRadiusDp(base, s, 640f, level)
                     assertEquals(radius, cardRadiusDp(base, 640f, s, level), 0f)
                     assertTrue(radius >= cardRadiusDp(base, s - 1, 640f, level))
-                    assertTrue(radius <= s / 6f)
+                    assertTrue(radius <= s * 0.4f)
                     assertEquals(0f, radius % 0.5f, 0f)
                     radius
                 }

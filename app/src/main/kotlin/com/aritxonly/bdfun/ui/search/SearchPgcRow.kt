@@ -33,7 +33,7 @@ internal val BangumiRowCoverWidth = 95.dp
 internal fun SearchPgcRow(item: SearchPgcItem) {
     val context = LocalContext.current
     val anchor = rememberOneTakeAnchor()
-    val cover = rememberCoverClip(22.dp)
+    val cover = rememberCoverClip()
     val colors = MiuixTheme.colorScheme
     val open = { anchor.openSeason(context, item.seasonId, cover.radiusPx()) { openBangumi(context, item.seasonId) } }
     Row(Modifier.fillMaxWidth().then(anchor.modifier).reuseMediaCardLayer()

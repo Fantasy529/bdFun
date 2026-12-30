@@ -69,7 +69,7 @@ internal fun EpisodesPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(rememberCardShape(12.dp))
+                        .clip(rememberCardShape())
                         .background(
                             if (active) accentColor.copy(alpha = 0.18f) else Color.Transparent,
                         )

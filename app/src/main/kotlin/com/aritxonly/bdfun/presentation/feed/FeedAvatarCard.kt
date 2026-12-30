@@ -36,7 +36,7 @@ internal fun FeedAvatarCard(
     val colors = MiuixTheme.colorScheme
     Box(
         modifier.fillMaxWidth()
-            .clip(TeakUiStyle.design.cardShape(rememberCardShape(18.dp)))
+            .clip(TeakUiStyle.design.cardShape(rememberCardShape()))
             .background(colors.surfaceContainer),
     ) {
         FeedAvatarRow(

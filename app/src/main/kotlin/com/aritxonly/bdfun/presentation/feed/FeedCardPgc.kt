@@ -1,8 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.design.CardLevel
-import com.aritxonly.bdfun.design.CardParent
-import com.aritxonly.bdfun.design.clipCard
+import androidx.compose.ui.draw.clip
 import com.aritxonly.bdfun.design.rememberCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,20 +31,19 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun FeedCardPgc(
     item: FeedItem,
     onOpen: () -> Unit,
-    parent: CardParent?,
     onOpenVideo: (() -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
     val open = if (item.pgcSeasonId > 0L && onOpenVideo != null) onOpenVideo else onOpen
     if (item.pgcCover.isNotBlank()) {
-        val shape = rememberCardShape(level = CardLevel.Inner, parent = parent)
+        val shape = rememberCardShape(CardLevel.Inner)
         Spacer(Modifier.height(10.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .reuseMediaCardLayer()
-                .clipCard(shape)
+                .clip(shape)
                 .background(colors.surfaceContainerHigh)
                 .clickable(interactionSource = null, indication = null, onClick = open),
         ) {

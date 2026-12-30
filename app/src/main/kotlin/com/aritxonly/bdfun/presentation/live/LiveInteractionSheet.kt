@@ -157,7 +157,7 @@ private fun MoreRoomRow(room: LiveCard, onClick: () -> Unit) {
     val coverHeight = coverWidth * 9f / 16f
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp)) {
         AsyncImage(room.cover, null, Modifier.size(coverWidth, coverHeight)
-            .clip(rememberCardShape(9.dp, CardLevel.Inner)), contentScale = ContentScale.Crop)
+            .clip(rememberCardShape(CardLevel.Inner)), contentScale = ContentScale.Crop)
         Column(Modifier.weight(1f).heightIn(min = coverHeight).padding(start = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween) {
             Text(room.title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

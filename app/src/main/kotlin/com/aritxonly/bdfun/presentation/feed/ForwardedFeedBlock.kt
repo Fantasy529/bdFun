@@ -1,8 +1,7 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.design.CardParent
-import com.aritxonly.bdfun.design.clipCard
-import com.aritxonly.bdfun.design.rememberCardParent
+import com.aritxonly.bdfun.design.CardLevel
+import androidx.compose.ui.draw.clip
 import com.aritxonly.bdfun.design.rememberCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +23,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun ForwardedFeedBlock(
     item: FeedItem,
-    parent: CardParent?,
+    level: CardLevel,
     onOpen: () -> Unit,
     onOpenVideo: (VideoItem) -> Unit,
     autoPlay: Boolean,
@@ -36,8 +35,7 @@ internal fun ForwardedFeedBlock(
     val context = LocalContext.current
     val forwardedOneTake = rememberOneTakeAnchor()
     val density = LocalDensity.current
-    val shape = rememberCardShape(defaultRadius = 12.dp, parent = parent)
-    val forwardedParent = rememberCardParent(shape)
+    val shape = rememberCardShape(level)
     val photo = LocalPhotoViewer.current
     val settings = LocalSettingsBindings.current
     val source = rememberPhotoViewerSource()
@@ -45,8 +43,7 @@ internal fun ForwardedFeedBlock(
         modifier = Modifier
             .then(forwardedOneTake.modifier)
             .fillMaxWidth()
-            .then(forwardedParent.modifier)
-            .clipCard(shape)
+            .clip(shape)
             .background(colors.surfaceContainerHigh)
             .clickable(interactionSource = null, indication = null) {
                 forwardedOneTake.openFeed(context, item, shape.radiusPx(forwardedOneTake.coordinates, density)) { onOpen() }
@@ -59,7 +56,7 @@ internal fun ForwardedFeedBlock(
             Spacer(Modifier.height(6.dp))
             FeedImageGrid(
                 images = item.images,
-                parent = forwardedParent,
+                level = level.child,
                 imageAspectRatios = item.imageAspectRatios,
                 onOpen = { url, rect, radius, origins ->
                     photo.open(
@@ -80,13 +77,13 @@ internal fun ForwardedFeedBlock(
         }
         item.liveRecommendation?.let { live ->
             Spacer(Modifier.height(10.dp))
-            FeedLiveCard(live, parent = forwardedParent)
+            FeedLiveCard(live, level = level.child)
         }
         item.video?.let { video ->
             Spacer(Modifier.height(8.dp))
             FeedVideoCard(
                 video = video,
-                parent = forwardedParent,
+                level = level.child,
                 isCollection = item.isCollection,
                 isCharge = item.isCharge,
                 autoPlay = autoPlay,

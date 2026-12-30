@@ -50,7 +50,7 @@ internal fun MinePreviewCard(kind: MinePreviewKind, section: MinePreviewSection,
     Column(verticalArrangement = Arrangement.spacedBy(TeakUiStyle.design.itemSpacing(12.dp, 6.dp))) {
         MinePreviewHeader(title, openAll)
         Column(
-            Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(rememberCardShape(22.dp)))
+            Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(rememberCardShape()))
                 .background(MiuixTheme.colorScheme.surfaceContainer).padding(16.dp),
         ) {
             MinePreviewBody(kind, section, navigation, openAll, prepareQueue, retry)

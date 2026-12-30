@@ -98,7 +98,7 @@ private fun UpdateCheckContent(current: String, state: UpdateUiState, download: 
 private fun UpdateNotesCard(release: UpdateRelease, current: String, onBrowser: (String) -> Unit) {
     val lines = remember(release.notes) { releaseNoteLines(release.notes) }
     Column(Modifier.fillMaxWidth().background(MiuixTheme.colorScheme.surfaceContainer,
-        rememberCardShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        rememberCardShape()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(release.version.name + if (release.version.name == current) " · 当前版本" else "",
                 modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)

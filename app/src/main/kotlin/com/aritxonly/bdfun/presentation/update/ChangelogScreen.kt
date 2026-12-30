@@ -43,7 +43,7 @@ fun ChangelogScreen(onBack: () -> Unit) {
 internal fun ChangelogContent(releases: List<UpdateRelease>, loading: Boolean, error: String?, onRetry: () -> Unit) {
     val colors = MiuixTheme.colorScheme
     val classic = TeakUiStyle.isClassic
-    val cardShape = TeakUiStyle.design.cardShape(rememberCardShape(22.dp))
+    val cardShape = TeakUiStyle.design.cardShape(rememberCardShape())
     val listState = rememberLazyListState()
     TrackTeakPageScroll(listState)
 

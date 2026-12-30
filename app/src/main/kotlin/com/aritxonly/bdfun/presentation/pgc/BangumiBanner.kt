@@ -50,7 +50,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -284,7 +283,7 @@ private fun TiledBanners(items: List<BangumiBannerItem>, onOpen: (BangumiBannerI
                 val item = items[index]
                 val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
                 val context = androidx.compose.ui.platform.LocalContext.current
-                val cardShape = rememberCardShape(13.dp)
+                val cardShape = rememberCardShape()
                 val radiusPx = rememberCardRadiusPx(anchor, cardShape)
                 Box(anchor.modifier.width(width).aspectRatio(16f / 9f).clip(cardShape).clickable {
                     if (item.link == null) anchor.openSeason(context, item.seasonId, radiusPx()) { onOpen(item) } else onOpen(item)
@@ -330,7 +329,7 @@ private fun BangumiBannerPlaceholder() {
     Box(
         Modifier.fillMaxWidth().height(218.dp)
             .padding(top = 4.dp)
-            .clip(rememberCardShape(13.dp))
+            .clip(rememberCardShape())
             .background(MiuixTheme.colorScheme.surfaceContainer),
     )
 }

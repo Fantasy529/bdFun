@@ -6,9 +6,6 @@ import com.aritxonly.bdfun.design.AdaptiveCardShape
 import com.aritxonly.bdfun.design.rememberCardShape
 
 internal val FeedCardShape: AdaptiveCardShape
-    @Composable get() = rememberCardShape(16.dp)
-
-internal val LargeCardShape: AdaptiveCardShape
-    @Composable get() = rememberCardShape(14.dp)
+    @Composable get() = rememberCardShape()
 
 internal val TitleBlockHeight = 36.dp

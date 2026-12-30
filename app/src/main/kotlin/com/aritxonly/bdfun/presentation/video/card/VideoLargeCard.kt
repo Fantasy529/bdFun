@@ -61,7 +61,7 @@ internal fun VideoLargeCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(LargeCardShape)
+                .clip(FeedCardShape)
                 .background(colors.surfaceContainer)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
