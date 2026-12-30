@@ -13,6 +13,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.platform.AndroidUiDispatcher
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.doOnPreDraw
 import androidx.lifecycle.lifecycleScope
 import java.lang.ref.WeakReference
@@ -24,6 +25,34 @@ import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
 private val Activity.secureWindow get() = window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
 private val Activity.slideRoot get() = findViewById<FrameLayout>(android.R.id.content)
 private val Activity.alive get() = !isFinishing && !isDestroyed
+internal const val SCROLL_TO_TOP_DISPATCHER_TAG = "scroll-top-dispatcher"
+internal const val SLIDE_VEIL_TAG = "bdfun.activity-slide-veil"
+internal const val SLIDE_SNAPSHOT_TAG = "bdfun.activity-slide-snapshot"
+
+internal data class SlidePageCandidate(val tag: Any?, val isCompose: Boolean)
+
+/** 只有一个 ComposeView 时它就是页面；多个 ComposeView 无法判断；无 ComposeView 时只保留单内容兼容路径。 */
+internal fun selectSlidePageIndex(candidates: List<SlidePageCandidate>): Int? {
+    val pages = candidates.withIndex().filterNot { (_, candidate) ->
+        candidate.tag == SCROLL_TO_TOP_DISPATCHER_TAG || candidate.tag == SLIDE_VEIL_TAG ||
+            candidate.tag == SLIDE_SNAPSHOT_TAG
+    }
+    val compose = pages.filter { it.value.isCompose }
+    return when {
+        compose.size == 1 -> compose.single().index
+        compose.isNotEmpty() -> null
+        else -> pages.singleOrNull()?.index
+    }
+}
+
+/** 首页的 MIUI 回顶层和转场临时层不是页面；其余直接子 View 按内容类型交给纯选择函数判断。 */
+internal fun FrameLayout.slidePageOrNull(): View? {
+    val candidates = (0 until childCount).map { index ->
+        val child = getChildAt(index)
+        SlidePageCandidate(child.tag, child is ComposeView)
+    }
+    return selectSlidePageIndex(candidates)?.let(::getChildAt)
+}
 
 /** 只接管普通应用内启动。系统任务栈、带结果的启动和自带动画的入口由调用方负责。 */
 internal fun BdFunActivity.launchSlide(intent: Intent, launch: (Intent, Boolean) -> Unit): Boolean {
@@ -32,6 +61,8 @@ internal fun BdFunActivity.launchSlide(intent: Intent, launch: (Intent, Boolean)
         secureWindow || !AppGraph.settings.animationsEnabled || !android.animation.ValueAnimator.areAnimatorsEnabled()) return false
     val type = runCatching { classLoader.loadClass(component.className) }.getOrNull() ?: return false
     if (!BdFunActivity::class.java.isAssignableFrom(type) || MainActivity::class.java.isAssignableFrom(type)) return false
+    val source = slideRoot
+    if (!source.isAttachedToWindow || source.width <= 0 || source.height <= 0 || source.slidePageOrNull() == null) return false
     val request = Intent(intent)
     ActivitySlide.attach(this, request)
     launch(request, true)
@@ -89,7 +120,7 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
     private fun sourceRoot(): FrameLayout? {
         val source = origin.owner.get() ?: return null
         if (!source.alive || source.taskId != activity.taskId || source.secureWindow) return null
-        return source.slideRoot.takeIf { it.isAttachedToWindow && it.childCount == 1 &&
+        return source.slideRoot.takeIf { it.isAttachedToWindow &&
             it.width == root.width && it.height == root.height }
     }
 
@@ -98,8 +129,9 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
     private fun prepare(): SlideLayers? {
         layers?.let { return it }
         if (activity.secureWindow || root.width != origin.width || root.height != origin.height) return null
-        val page = root.getChildAt(0) ?: return null
+        val page = root.slidePageOrNull() ?: return null
         val parent = sourceRoot() ?: return null
+        val sourcePage = parent.slidePageOrNull() ?: return null
         // 只在转场期间唤醒下层窗口，避免常驻透明窗口让整条返回栈持续绘制。
         background = activity.window.decorView.background
         activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
@@ -108,7 +140,7 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
             background = null
             return null
         }
-        return SlideLayers(root, page, parent.getChildAt(0)).also { layers = it }
+        return SlideLayers(root, page, sourcePage).also { layers = it }
     }
 
     private fun reset() {
@@ -183,10 +215,14 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
         val source = origin.owner.get()
         if (!activity.alive) { image?.recycle(); return }
         val parent = sourceRoot()
+        val sourcePage = layers?.back
         if (image == null || activity.secureWindow || source == null || parent == null || !parent.isAttachedToWindow ||
-            parent.width != origin.width || parent.height != origin.height || parent.childCount != 1) {
+            parent.width != origin.width || parent.height != origin.height ||
+            sourcePage == null || sourcePage.parent !== parent || parent.slidePageOrNull() !== sourcePage) {
             image?.recycle()
-            settle(1f, motion, finish)
+            // 回退动画若留在目标页播放，全屏目标窗口会一直持有焦点并吞掉来源列表的触摸。
+            reset()
+            finish()
             return
         }
         // Overlay 不参与触摸分派。交接后由来源页持有动画，列表恢复焦点即可操作。
@@ -196,7 +232,7 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
             setImageBitmap(image)
             scaleType = ImageView.ScaleType.FIT_XY
         }
-        val tail = SlideLayers(parent, snapshot, parent.getChildAt(0))
+        val tail = SlideLayers(parent, snapshot, sourcePage)
         val start = fraction
         tail.render(start)
         source.lifecycleScope.launch(AndroidUiDispatcher.CurrentThread) {
@@ -234,11 +270,14 @@ private suspend fun animateSlide(start: Float, end: Float, motion: NavSettleSpec
 
 /** 同一套几何和压暗分别用于前台预览、来源页接管。 */
 private class SlideLayers(
-    private val host: FrameLayout, private val front: View, private val back: View,
+    private val host: FrameLayout, private val front: View, internal val back: View,
 ) {
     private val rtl = host.layoutDirection == View.LAYOUT_DIRECTION_RTL
-    private val veil = View(host.context).apply { setBackgroundColor(android.graphics.Color.BLACK) }
-    private val snapshot = front as? ImageView
+    private val veil = View(host.context).apply {
+        setBackgroundColor(android.graphics.Color.BLACK)
+        tag = SLIDE_VEIL_TAG
+    }
+    private val snapshot = (front as? ImageView)?.apply { tag = SLIDE_SNAPSHOT_TAG }
     private val previousOutline = front.outlineProvider
     private val previousClip = front.clipToOutline
     private val previousAlpha = back.alpha
