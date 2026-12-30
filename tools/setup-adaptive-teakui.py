@@ -29,7 +29,7 @@ def apply_component_patches():
     command = ['git', '-C', TARGET, 'apply', '--ignore-space-change']
     for name in (
         'selected-chip-drag.patch', 'settings-glyph-shape.patch', 'shared-glass.patch', 'provided-palette.patch',
-        'stable-status-bar-insets.patch',
+        'stable-status-bar-insets.patch', 'sheet-finger-back.patch',
     ):
         patch = ROOT / 'gradle/adaptive-teakui' / name
         if subprocess.run(command + ['--reverse', '--check', patch], stderr=subprocess.DEVNULL).returncode:
