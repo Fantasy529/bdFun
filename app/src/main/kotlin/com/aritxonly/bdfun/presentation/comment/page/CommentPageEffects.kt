@@ -58,7 +58,10 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime, sectionIndex: Int, 
     val request = runtime.request
     val page = runtime.page
     val ui = runtime.ui
-    DisposableEffect(runtime, sectionIndex, sectionScrollOffset) {
+    // 发送期间窗口可能跨过分栏断点，按回包时的页头结构定位。
+    val currentSection by rememberUpdatedState(sectionIndex)
+    val currentOffset by rememberUpdatedState(sectionScrollOffset)
+    DisposableEffect(runtime) {
         if (request.commentType == 1) page.aid = request.aid
         val sender: suspend (String, String?, Boolean, Map<String, Long>) -> Boolean = sender@ { text, pictures, syncToDynamic, selectedMentions ->
             val visibleRoot = ui.replySheetTarget?.rpid?.takeIf { ui.replySheetVisible } ?: 0L
@@ -84,7 +87,7 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime, sectionIndex: Int, 
             if (root <= 0L) {
                 runtime.list.prependLocal(local)
                 runtime.scope.launch {
-                    runtime.listState.animateScrollToItem(sectionIndex, sectionScrollOffset)
+                    runtime.listState.animateScrollToItem(currentSection, currentOffset)
                     runtime.flashComment(local.rpid)
                 }
             } else {
@@ -108,6 +111,7 @@ private fun CommentFocusEffect(runtime: CommentPageRuntime, sectionIndex: Int) {
     val root = runtime.request.focusRootRpid
     val target = runtime.request.focusTargetRpid
     if (root <= 0L) return
+    val currentSection by rememberUpdatedState(sectionIndex)
     LaunchedEffect(runtime.list, runtime.replies, root, target) {
         val key = "$root:$target"
         val ui = runtime.ui
@@ -128,7 +132,7 @@ private fun CommentFocusEffect(runtime: CommentPageRuntime, sectionIndex: Int) {
                 ui.consumedFocusKey = key
                 if (!nested) {
                     try {
-                        runtime.listState.animateScrollToItem(sectionIndex + index + 1)
+                        runtime.listState.animateScrollToItem(currentSection + index + 1)
                     } finally {
                         runtime.flashComment(root)
                     }

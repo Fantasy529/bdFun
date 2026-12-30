@@ -12,13 +12,17 @@ import com.aritxonly.bdfun.ui.FeedCardPresentation
 import com.aritxonly.teakui.chrome.TeakLargeTitle
 
 internal fun LazyListScope.dynamicDetailHeader(snapshot: FeedDetailUiState, actions: FeedDetailActions) {
-    val detail = snapshot.detail
-    val liked = snapshot.liked
-    val likeCount = snapshot.likeCount
     item(key = "detail-big-title") {
         // 评论列表左右只留 4dp，标题要和其它页面一样落到「16dp 内容边距 + 10dp 标题边距」。
         TeakLargeTitle(title = "动态详情", modifier = Modifier.padding(start = 12.dp))
     }
+    dynamicDetailBody(snapshot, actions)
+}
+
+internal fun LazyListScope.dynamicDetailBody(snapshot: FeedDetailUiState, actions: FeedDetailActions) {
+    val detail = snapshot.detail
+    val liked = snapshot.liked
+    val likeCount = snapshot.likeCount
     item(key = "detail-dynamic") {
         Box(modifier = Modifier.padding(bottom = 4.dp)) {
             FeedCard(
