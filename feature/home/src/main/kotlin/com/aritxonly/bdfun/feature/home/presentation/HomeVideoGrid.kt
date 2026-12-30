@@ -52,6 +52,7 @@ internal fun HomeVideoGrid(
     LazyVerticalGrid(
         columns = columns,
         state = state.gridState,
+        cacheWindow = rememberHomeGridCacheWindow(state, width, largeCards),
         // 在网格的 post-fling 回调处理剩余速度，不等待外层分页或刷新结束。
         modifier = Modifier.fillMaxSize().overScrollVertical(),
         overscrollEffect = null,
@@ -70,7 +71,7 @@ internal fun HomeVideoGrid(
             }
             homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host, videos.subList(boundary, videos.size))
         }
-        if (state.videos.isNotEmpty()) {
+        if (videos.isNotEmpty()) {
             item(key = "footer", span = { GridItemSpan(maxLineSpan) }) { HomeFeedFooter(state, scope) }
         }
     }
