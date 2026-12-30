@@ -34,6 +34,7 @@ internal fun VideoMusicCapsules(music: List<VideoMusic>, slots: VideoDetailTailS
     val first = music.firstOrNull() ?: return
     var expanded by remember(music) { mutableStateOf(false) }
     val open = slots.openMusic(first.jumpUrl)
+    val foreground = MiuixTheme.colorScheme.onBackground
     // 与合集对齐。下方推荐列表自带 14dp 顶部间距，无需叠加底部留白。
     Row(Modifier.padding(start = 16.dp, end = 16.dp, top = videoSectionGap)
         .widthIn(max = 320.dp).clip(RoundedCornerShape(50))
@@ -44,13 +45,13 @@ internal fun VideoMusicCapsules(music: List<VideoMusic>, slots: VideoDetailTailS
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(12.dp))
-        Icon(MiuixIcons.Regular.Music, "发现音乐", Modifier.size(17.dp), tint = Color.Black)
-        Text(first.label, color = Color.Black, fontSize = 13.sp, maxLines = 1,
+        Icon(MiuixIcons.Regular.Music, "发现音乐", Modifier.size(17.dp), tint = foreground)
+        Text(first.label, color = foreground, fontSize = 13.sp, maxLines = 1,
             modifier = Modifier.weight(1f, fill = false).padding(vertical = 7.dp)
                 .musicMarquee())
         if (music.size > 1) {
             Box(Modifier.size(36.dp).clickable { expanded = true }, contentAlignment = Alignment.Center) {
-                Icon(MiuixIcons.Regular.ChevronForward, "查看更多音乐", Modifier.size(16.dp), tint = Color.Black)
+                Icon(MiuixIcons.Regular.ChevronForward, "查看更多音乐", Modifier.size(16.dp), tint = foreground)
             }
         }
     }
