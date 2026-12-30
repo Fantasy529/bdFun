@@ -28,6 +28,8 @@ class PrivateChatLaunchRegression : Instrumentation() {
         if (suite == "origin-pages") { AdaptiveShellRegression(this, "device").verifyOriginPages(); return }
         if (suite == "action-menus") { AdaptiveShellRegression(this, "device").verifyActionMenus(); return }
         if (suite == "photo-viewer") { AdaptiveShellRegression(this, "device").verifyPhotoViewer(); return }
+        if (suite == "motion-check") { verifyMotion(); return }
+        if (suite == "comment-motion") { verifyCommentMotion(); return }
         if (suite == "dock-motion") { AdaptiveShellRegression(this, "device").verifyLiquidChrome(dockOnly = true); return }
         if (suite == "origin-liquid") { AdaptiveShellRegression(this, "device").verifyLiquidChrome(); return }
         if (suite == "adaptive-icons") { AdaptiveShellRegression(this, "device").captureIcons(); return }
