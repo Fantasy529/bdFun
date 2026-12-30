@@ -52,7 +52,7 @@ fun LibraryTopActions(menuState: TeakMorphMenuState) {
 }
 
 @Composable
-fun LibraryMorphMenuContent(mode: Int, dismiss: (after: () -> Unit) -> Unit) {
+fun LibraryMorphMenuContent(mode: Int, onCreate: () -> Unit, dismiss: (after: () -> Unit) -> Unit) {
     val LibraryPageBus = LocalPageChromeState.current
     val context = androidx.compose.ui.platform.LocalContext.current
     var enabled by androidx.compose.runtime.remember(mode) { androidx.compose.runtime.mutableStateOf(libraryAutoContinue(context, mode)) }
@@ -63,6 +63,7 @@ fun LibraryMorphMenuContent(mode: Int, dismiss: (after: () -> Unit) -> Unit) {
         onClick = { dismiss { enabled = !enabled; setLibraryAutoContinue(context, mode, enabled) } },
     )
 
+    if (mode == 0) TeakMenuItem(text = "新建收藏夹", onClick = { dismiss(onCreate) })
     TeakMenuItem(
         text = "回到顶部",
         onClick = { dismiss { LibraryPageBus.requestScrollTop() } },

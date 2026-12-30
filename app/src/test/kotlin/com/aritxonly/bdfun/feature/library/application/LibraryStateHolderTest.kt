@@ -10,6 +10,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LibraryStateHolderTest {
+    @Test fun creatingFolderPreservesOpenFolderAndVideos() = runBlocking {
+        val holder = LibraryStateHolder(Fake().apply { videos = listOf(video(1)) })
+        holder.loadFavorites()
+        val before = holder.state.value.favorites
+        repeat(2) { holder.folderCreated(999L, "新收藏夹") }
+        val after = holder.state.value.favorites
+        assertEquals(before.folders.size + 1, after.folders.size)
+        assertEquals(before.index, after.index)
+        assertEquals(before.videos, after.videos)
+    }
+
     private fun video(id: Long) = VideoItem("BV$id", id, "标题", "", "UP", "", 1, 0, 0, 1, 0)
     private fun history(id: Long, business: String = "") = HistoryItem("BV$id", "标题", "", "UP", 0, 0, 10,
         source = com.aritxonly.bdfun.core.model.library.HistoryItemSource(aid = id, business = business))

@@ -43,12 +43,20 @@ internal fun RelationScreen(mid: Long, fans: Boolean, currentMid: Long?, setting
     var searching by rememberSaveable(mid, fans) { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = searching) { searching = false }
     val (transition, overlayVisible) = rememberLibrarySearchTransition(searching)
-    RelationPageContent(controller, order, fans, currentMid, settings, onBack, onOpenSpace,
-        onSearch = { searching = true }, searchTransition = transition,
-        searchOverlay = {
-            if (overlayVisible) RelationSearchPage(createController, controller, currentMid, settings, onOpenSpace,
-                onBack = { searching = false }, transition = transition)
-        })
+    val scope = rememberCoroutineScope()
+    CompositionLocalProvider(LocalGroupsChanged provides {
+        if (controller.ownFollowing) {
+            order.refreshTick++
+            if (order.selected != null) scope.launch { controller.fetch(reset = true) }
+        }
+    }) {
+        RelationPageContent(controller, order, fans, currentMid, settings, onBack, onOpenSpace,
+            onSearch = { searching = true }, searchTransition = transition,
+            searchOverlay = {
+                if (overlayVisible) RelationSearchPage(createController, controller, currentMid, settings, onOpenSpace,
+                    onBack = { searching = false }, transition = transition)
+            })
+    }
 }
 
 @Composable
@@ -64,6 +72,7 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
     val state by controller.state.collectAsState()
     var refreshing by remember(controller) { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    var creating by remember { mutableStateOf(false) }
     val menu = remember { TeakMorphMenuState() }
     LaunchedEffect(state.total, state.nextPage, controller) {
         if (order.selected == null && state.nextPage != 1) order.allCount = state.total
@@ -85,13 +94,14 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
                 TeakTopGlassButton(onClick = onSearch) { LibrarySearchGlyph() }
                 TeakMorphMenuAnchor(menu) { open ->
                     TeakTopGlassButton(onClick = open) {
-                        Icon(MiuixIcons.Regular.Tune, "关注排序", Modifier.size(TeakChromeDefaults.currentTopBarIconSize),
+                        Icon(MiuixIcons.Regular.Tune, "关注更多", Modifier.size(TeakChromeDefaults.currentTopBarIconSize),
                             tint = teakGlassGlyphColor())
                     }
                 }
             }
         }, topOverlay = searchOverlay, menuOverlay = {
             if (!fans) TeakMorphMenuHost(menu) { dismiss ->
+                if (controller.ownFollowing) TeakMenuItem(text = "新建分组", onClick = { dismiss { creating = true } })
                 TeakMenuItem(text = "最近关注", selected = !order.frequent, onClick = { dismiss { order.frequent = false } })
                 TeakMenuItem(text = "最常访问", selected = order.frequent, onClick = { dismiss { order.frequent = true } })
             }
@@ -103,6 +113,10 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
         SideEffect { context.findHostActivity()?.syncSystemBarIcons(dark) }
         TrackTeakPageScroll(listState)
         RegisterScrollTop(listState, "relations")
+        CreateCollectionSheet(creating, group = true, onDismiss = { creating = false }) { id, name ->
+            order.updateGroups(order.groups + FollowingGroup(id, name, 0))
+            order.refreshTick++
+        }
         com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
             isRefreshing = refreshing,
             onRefresh = { order.refreshTick++; scope.launch { refreshing = true; try { controller.fetch(reset = true) } finally { refreshing = false } } },

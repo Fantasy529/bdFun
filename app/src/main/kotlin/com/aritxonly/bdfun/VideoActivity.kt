@@ -22,6 +22,8 @@ open class VideoActivity : OneTakeActivity() {
     internal val browsing by viewModels<com.aritxonly.bdfun.ui.VideoBrowsingViewModel>()
     internal val videoBlur = com.aritxonly.bdfun.ui.VideoBlurSampler()
     private val pageState by lazy { AppGraph.videoPageState(lifecycleScope) }
+    internal val followSheetPlayerBottom get() = pageState.playerBottomPx
+    internal val followSheetFullscreen get() = pageState.fullscreen
     private val VideoPageBus get() = pageState
     private val PlayerUiState get() = pageState.playerUi
     private val VideoOrientationLock get() = pageState.orientation

@@ -44,6 +44,7 @@ internal fun LibraryPageShell(
     fixedMode: Int,
     onBack: () -> Unit,
 ) {
+    val creating = remember { androidx.compose.runtime.mutableStateOf(false) }
     val menuState = remember { TeakMorphMenuState() }
     val searchHost = remember { LibrarySearchOverlayHost() }
     val chrome = searchHost.runtime?.chrome
@@ -95,12 +96,15 @@ internal fun LibraryPageShell(
             },
             menuOverlay = {
                 TeakMorphMenuHost(menuState) { dismiss ->
-                    LibraryMorphMenuContent(fixedMode, dismiss)
+                    LibraryMorphMenuContent(fixedMode, { creating.value = true }, dismiss)
                 }
             },
         ),
     ) {
         LibraryScreenRoute(context, fixedMode, title, searchOverlayHost = searchHost)
+        CreateCollectionSheet(creating.value, group = false, onDismiss = { creating.value = false }) { id, name ->
+            searchHost.runtime?.data?.folderCreated(id, name)
+        }
     }
 }
 

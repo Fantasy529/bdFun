@@ -188,6 +188,7 @@ internal fun LibraryTransferSheet(runtime: LibraryRuntime, data: LibraryUiState,
     // 移动 / 复制：与视频页点「收藏」后弹出的收藏夹菜单同一套底部面板。
     val activeTransfer = ui.transferMode
     val sourceId = folders.getOrNull(folderIndex)?.id
+    val creating = remember(activeTransfer) { androidx.compose.runtime.mutableStateOf(false) }
     val targets = folders.filter { it.id != sourceId }
     com.aritxonly.bdfun.feature.library.presentation.FavoriteFolderSheet(
         show = activeTransfer != null,
@@ -201,7 +202,9 @@ internal fun LibraryTransferSheet(runtime: LibraryRuntime, data: LibraryUiState,
             },
             emptyMessage = "没有其他可用的收藏夹",
         ),
+        onCreate = { creating.value = true },
         onDismiss = runtime.interaction::dismissTransfer,
         onSelect = { id -> targets.firstOrNull { it.id == id }?.let { runtime.transfer(activeTransfer ?: 2, it) } },
     )
+    CreateCollectionSheet(creating.value, group = false, onDismiss = { creating.value = false }, onCreated = runtime.data::folderCreated)
 }

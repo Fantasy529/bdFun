@@ -42,6 +42,7 @@ class VideoDetailPlayerActionBindings(
         onCommandFollow = { actions.followFromDanmaku() },
         onCommandCoin = { actions.giveCoin() },
         onCommandFavorite = { actions.toggleFavorite() },
+        onCreateFolder = { ui.createFolderSheet.value = true },
         onToggleFolder = { actions.toggleFolder(it) },
         onRequestFavorites = { actions.ensureFavoritesLoaded() },
         onAddWatchLater = { actions.addWatchLater() },
