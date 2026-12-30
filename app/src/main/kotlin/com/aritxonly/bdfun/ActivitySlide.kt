@@ -25,21 +25,33 @@ import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
 private val Activity.secureWindow get() = window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
 private val Activity.slideRoot get() = findViewById<FrameLayout>(android.R.id.content)
 private val Activity.alive get() = !isFinishing && !isDestroyed
-private const val SCROLL_TO_TOP_TAG = "scroll-top-dispatcher"
-private const val SLIDE_VEIL_TAG = "bdfun.activity-slide-veil"
-private const val SLIDE_SNAPSHOT_TAG = "bdfun.activity-slide-snapshot"
+internal const val SCROLL_TO_TOP_DISPATCHER_TAG = "scroll-top-dispatcher"
+internal const val SLIDE_VEIL_TAG = "bdfun.activity-slide-veil"
+internal const val SLIDE_SNAPSHOT_TAG = "bdfun.activity-slide-snapshot"
 
-/** 首页的 MIUI 回顶层和转场临时层不是页面；其余多内容布局无法确定时放弃接管。 */
-internal fun FrameLayout.slidePageOrNull(): View? {
-    val candidates = (0 until childCount).map(::getChildAt).filterNot {
-        it.tag == SCROLL_TO_TOP_TAG || it.tag == SLIDE_VEIL_TAG || it.tag == SLIDE_SNAPSHOT_TAG
+internal data class SlidePageCandidate(val tag: Any?, val isCompose: Boolean)
+
+/** 只有一个 ComposeView 时它就是页面；多个 ComposeView 无法判断；无 ComposeView 时只保留单内容兼容路径。 */
+internal fun selectSlidePageIndex(candidates: List<SlidePageCandidate>): Int? {
+    val pages = candidates.withIndex().filterNot { (_, candidate) ->
+        candidate.tag == SCROLL_TO_TOP_DISPATCHER_TAG || candidate.tag == SLIDE_VEIL_TAG ||
+            candidate.tag == SLIDE_SNAPSHOT_TAG
     }
-    val compose = candidates.filterIsInstance<ComposeView>()
+    val compose = pages.filter { it.value.isCompose }
     return when {
-        compose.size == 1 -> compose.single()
+        compose.size == 1 -> compose.single().index
         compose.isNotEmpty() -> null
-        else -> candidates.singleOrNull()
+        else -> pages.singleOrNull()?.index
     }
+}
+
+/** 首页的 MIUI 回顶层和转场临时层不是页面；其余直接子 View 按内容类型交给纯选择函数判断。 */
+internal fun FrameLayout.slidePageOrNull(): View? {
+    val candidates = (0 until childCount).map { index ->
+        val child = getChildAt(index)
+        SlidePageCandidate(child.tag, child is ComposeView)
+    }
+    return selectSlidePageIndex(candidates)?.let(::getChildAt)
 }
 
 /** 只接管普通应用内启动。系统任务栈、带结果的启动和自带动画的入口由调用方负责。 */
@@ -209,10 +221,7 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
             sourcePage == null || sourcePage.parent !== parent || parent.slidePageOrNull() !== sourcePage) {
             image?.recycle()
             // 回退动画若留在目标页播放，全屏目标窗口会一直持有焦点并吞掉来源列表的触摸。
-            layers?.remove()
-            layers = null
-            foreground?.recycle()
-            foreground = null
+            reset()
             finish()
             return
         }
