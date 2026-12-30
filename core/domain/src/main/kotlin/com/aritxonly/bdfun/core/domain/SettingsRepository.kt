@@ -66,6 +66,8 @@ interface PlaybackSettings {
     var autoRotate: Boolean
     var defaultVideoComments: Boolean
     var showPortraitEntry: Boolean
+    /** 视频简介区联合投稿成员；默认显示。 */
+    var showJointStaff: Boolean
     var videoImmersiveStatusBar: Boolean
     var backgroundPlay: Boolean
     var allowConcurrentPlayback: Boolean

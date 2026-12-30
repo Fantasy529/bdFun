@@ -662,6 +662,13 @@
             "type": "switch",
             "title": "显示评论 IP 属地",
             "default": true
+          },
+          {
+            "pref_name": "show_joint_staff",
+            "type": "switch",
+            "title": "显示联合投稿成员",
+            "subtitle": "在视频简介区显示联合投稿成员",
+            "default": true
           }
         ]
       },
