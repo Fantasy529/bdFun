@@ -234,10 +234,9 @@ open class MainActivity : BdFunActivity() {
     }
 }
 
-/** 开屏遮住首页加载过程，等首屏有内容或明确的错误/空结果后再退出。 */
+/** 开屏遮住首页加载过程，等缓存可用或首个当前请求真正结束（成功、空结果或失败）后再退出。 */
 @androidx.compose.runtime.Composable
 private fun BdFunSplash(settings: SettingsStore, dark: Boolean) {
     val home = AppGraph.homeFeedState
-    val ready = !home.loading && (home.videos.isNotEmpty() || home.error != null)
-    com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = dark, ready = ready)
+    com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = dark, ready = home.firstScreenReady)
 }

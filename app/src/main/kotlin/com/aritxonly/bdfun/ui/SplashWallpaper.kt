@@ -32,7 +32,7 @@ import com.aritxonly.teakui.interaction.blockTouches
 fun SplashWallpaper(
     uri: String,
     dark: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
-    ready: Boolean = true,
+    ready: Boolean,
 ) {
     val custom = uri.isNotBlank()
     var visible by remember(uri) { mutableStateOf(!ready) }
