@@ -1,10 +1,9 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.State
-import com.aritxonly.bdfun.core.application.PlaybackEntryService
+import com.aritxonly.bdfun.core.domain.PlaybackCollectionSource
 import com.aritxonly.bdfun.core.model.library.FavoriteFolder
 import com.aritxonly.bdfun.core.model.library.HistoryItem
-import com.aritxonly.bdfun.core.model.playback.PlaybackCollectionSource
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.library.application.*
 
@@ -21,7 +20,6 @@ internal class LibraryDependencies(
     val createInteraction: (kotlinx.coroutines.CoroutineScope, String) -> LibraryInteractionStateHolder,
     val playbackQueue: com.aritxonly.bdfun.core.application.PlaybackQueueStateHolder,
     val localCollection: com.aritxonly.bdfun.core.application.LocalVideoCollectionStateHolder,
-    val playbackEntries: PlaybackEntryService,
 )
 internal data class LibraryModeContent(
     val folders: List<FavoriteFolder>, val foldersReady: Boolean, val folderIndex: Int,

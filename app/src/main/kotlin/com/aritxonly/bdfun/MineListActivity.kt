@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.settings.MineSection
-import com.aritxonly.bdfun.core.model.playback.PlaybackCollectionSource
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.ui.*
 import com.aritxonly.teakui.chrome.TrackTeakPageScroll
@@ -89,9 +88,7 @@ private fun MineListPage(section: MineSection, title: String, mid: Long, initial
             items(videos.rows, key = { it.bvid }) { video ->
                 val anchor = rememberOneTakeAnchor()
                 SearchResultRow(video, modifier = anchor.modifier, onClick = {
-                    deps.playbackEntries.prepareQueue(
-                        PlaybackCollectionSource.Likes, videos.rows.toList(), video.bvid, title,
-                    )
+                    deps.playbackQueue.set(videos.rows.toList(), video.bvid, title)
                     anchor.open(context, video, 12f * context.resources.displayMetrics.density) {
                         navigateToVideo(context, video)
                     }
