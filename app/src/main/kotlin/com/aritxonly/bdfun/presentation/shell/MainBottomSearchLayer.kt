@@ -3,7 +3,8 @@ package com.aritxonly.bdfun
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.layout.Box
@@ -20,14 +21,15 @@ import com.aritxonly.teakui.material.LocalTeakBackdrop
 @Composable
 internal fun MainBottomSearchLayer(settings: SettingsBindings, shell: MainShellState) {
     val state = shell.bottom
-    val visible = state.showBottomSearch || state.bottomSearchProgress.value > 0.001f
-    // 只复用实际打开过的落地页。隐藏期间不放置、不绘制，输入框禁用。
-    val retained = remember(state, shell.feeds.session?.mid) { mutableStateOf(false) }
-    LaunchedEffect(visible, retained) {
-        if (!visible && retained.value) kotlinx.coroutines.delay(30_000)
-        retained.value = visible
+    val visible by remember(state) {
+        derivedStateOf { state.showBottomSearch || state.bottomSearchProgress.value > 0.001f }
     }
-    if (!visible && !retained.value) return
+    // 只复用实际打开过的落地页。隐藏期间不放置、不绘制，输入框禁用。
+    val sessionMid = shell.feeds.session?.mid
+    LaunchedEffect(state, sessionMid, visible) {
+        state.syncSearchPageRetention(visible, sessionMid)
+    }
+    if (!visible && !state.retainsSearchPage) return
     Layout(content = {
         val motion = remember(state) {
             BottomSearchTransition({ state.bottomSearchProgress.value }, { state.bottomWindowAlpha.value },

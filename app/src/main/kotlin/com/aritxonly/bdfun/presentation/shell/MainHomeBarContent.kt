@@ -62,7 +62,7 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
             onSearch = {
             if (!ui.showSearch) haptics.searchTap()
             searchChrome.reset()
-            ui.showSearch = true
+            ui.openSearch()
             input.changeQuery("")
             input.changeSubmitted(null)
         },
