@@ -43,7 +43,8 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
             unreadCount = shell.feeds.unreadMessageCount,
         ),
         search = HomeTopBarSearch(
-            active = input.active,
+            active = bottomSearch || input.active,
+            dormant = bottomSearch && !input.active,
             query = input.query,
             reveal = input.reveal,
             resultsVisible = input.active && input.submitted != null,

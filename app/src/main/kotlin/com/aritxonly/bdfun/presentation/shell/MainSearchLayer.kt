@@ -73,7 +73,7 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
                     onOpenVideo = { navigateToVideo(context, it) },
                     onOpenUser = { navigateToSpace(context, it.mid) },
                     landingEntry = SearchLandingEntry(
-                        resetKey = openTick,
+                        resetKey = openTick, active = input.active,
                         retainedSubmitted = input.returnTarget?.second,
                     ),
                     modifier = Modifier.fillMaxSize(),

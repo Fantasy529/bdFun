@@ -9,6 +9,9 @@ import com.aritxonly.teakui.chrome.isWideFoldTopBar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -73,7 +76,10 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
                 )
             }
 
-            Box(Modifier.fillMaxSize().then(underlay)) {
+            // 空的覆盖层不需要全屏模糊，存在回顶按钮或顶栏搜索时才跟随正文。
+            val chrome = com.aritxonly.bdfun.ui.LocalPageChromeState.current
+            val overlayMotion = if (chrome.scrolled || ui.showSearch || shell.searchReveal > .01f) underlay else Modifier
+            Box(Modifier.fillMaxSize().then(overlayMotion)) {
                 ScrollTopButton(
                     settings,
                     bottomObstruction = if (ui.showSearch || shell.bottom.showBottomSearch) 0.dp else
@@ -95,7 +101,14 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
         HomeChromeSource(bands?.top) { MainPagerChrome(settings, shell) }
 
         Box(Modifier.fillMaxSize().searchTabBarMotion(shell)) {
-            HomeChromeSource(bands?.bottom) { MainShellNavigation(settings, shell, dark) }
+            // 外层维持原屏幕缩放中心，内层仅合成底栏及阴影、渐隐所需区域。
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer {
+                val progress = shell.bottom.bottomTabBarProgress.value
+                alpha = 1f - progress
+                renderEffect = searchChromeBlur(progress)
+            }.padding(top = 64.dp)) {
+                HomeChromeSource(bands?.bottom) { MainShellNavigation(settings, shell, dark) }
+            }
         }
         MainBottomSearchLayer(settings, shell)
         // 菜单独立于玻璃采样层，绘制在底栏之上。
@@ -161,6 +174,4 @@ private fun Modifier.searchTabBarMotion(shell: MainShellState) = graphicsLayer {
     translationY = 96.dp.toPx() * progress
     scaleX = 1f - 0.4f * progress
     scaleY = scaleX
-    alpha = 1f - progress
-    renderEffect = searchChromeBlur(progress)
 }
