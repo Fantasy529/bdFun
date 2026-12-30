@@ -21,6 +21,7 @@ class VideoDetailPlayerActionBindings(
     transport = VideoTransportActions(
         onPlayStateChanged = { playing = it },
         onPageSelected = { actions.switchPage(it) },
+        onContinueToPage = { actions.continuePlaybackTo(it) },
         onSubtitleSelected = { track -> scope.launch { metadataController.selectSubtitle(track) } },
         onRetrySubtitles = { scope.launch { metadataController.retrySubtitles() } },
         onQualitySelected = { actions.switchQuality(it) },

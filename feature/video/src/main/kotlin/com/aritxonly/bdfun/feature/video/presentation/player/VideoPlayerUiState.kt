@@ -40,8 +40,6 @@ class VideoPlayerUiStateHolder(
     val fsAudioOnly = mutableStateOf(false)
     val fsAutoPlayNext = mutableStateOf(initialAutoPlayNext)
     val fsLoopMode = mutableIntStateOf(initialLoopMode.coerceIn(0, 2))
-    /** 播完自动续播触发下一页时置位，新播放源准备好后消费；不影响首次进入的自动播放设置。 */
-    val continuePlayback = mutableStateOf(false)
     val fsMirror = mutableStateOf(false)
     val fsResizeMode = mutableIntStateOf(0)
     val fsColorAssist = mutableIntStateOf(0)
