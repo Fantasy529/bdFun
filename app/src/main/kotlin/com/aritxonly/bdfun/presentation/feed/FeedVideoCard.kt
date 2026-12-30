@@ -1,8 +1,7 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.design.CardLevel
 import androidx.compose.ui.draw.clip
-import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -33,7 +32,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun FeedVideoCard(
     video: VideoItem,
-    level: CardLevel = CardLevel.Inner,
     isCollection: Boolean,
     isCharge: Boolean = false,
     autoPlay: Boolean,
@@ -43,7 +41,7 @@ internal fun FeedVideoCard(
 ) {
     var inlineController by remember(video.bvid) { mutableStateOf<com.aritxonly.bdfun.core.application.InlinePlaybackController?>(null) }
     val colors = MiuixTheme.colorScheme
-    val shape = rememberCardShape(level)
+    val shape = rememberMediaCardShape()
     val metricsGradient = remember {
         Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)))
     }

@@ -30,6 +30,7 @@ class PrivateChatLaunchRegression : Instrumentation() {
     }
 
     override fun onStart() {
+        if (suite == "auto-card-radius") { verifyAutoCardRadius(); return }
         if (suite == "return-tail") { verifyReturnTail(!material.startsWith("ordinary"), playbackBvid, material.endsWith("-timing")); return }
         if (suite == "home-segment") { AdaptiveShellRegression(this, "device").verifyPhoneHomeSegment(); return }
         if (suite == "library-slide") { verifyLibrarySlide(); return }

@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.bdfun.design.CardLevel
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.bdfun.ui.rememberImageRequest
 
@@ -52,7 +52,7 @@ internal fun SpaceArticleRow(
             modifier = Modifier
                 .width(120.dp)
                 .height(68.dp)
-                .clip(rememberCardShape(CardLevel.Inner))
+                .clip(rememberMediaCardShape())
                 .background(colors.surfaceContainerHigh),
         ) {
             if (article.cover.isNotBlank()) {

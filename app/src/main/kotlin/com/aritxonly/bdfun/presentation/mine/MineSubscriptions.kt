@@ -21,6 +21,7 @@ import com.aritxonly.bdfun.presentation.common.FullBleedRow
 import com.aritxonly.bdfun.presentation.pgc.BangumiVipBadge
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import com.aritxonly.bdfun.design.CardBoundary
 import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 import kotlinx.coroutines.CancellationException
@@ -59,15 +60,18 @@ internal fun MineSubscriptions(section: MineSection, mid: Long, dependencies: Mi
         MinePreviewHeader(if (anime) "我的追番" else "我的订阅") {
             MineListActivity.open(context, section, mid, series = pages.snapshot())
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(rememberCardShape()))
+        val shape = rememberCardShape()
+        BoxWithConstraints(Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(shape))
             .background(MiuixTheme.colorScheme.surfaceContainer).padding(16.dp), contentAlignment = Alignment.Center) {
             val width = ((maxWidth - 12.dp).coerceAtLeast(0.dp) / 2).coerceAtMost(180.dp)
             val seriesWidth = (maxWidth * .79f).coerceAtMost(290.dp)
-            if (pages.rows.isEmpty()) pages.Footer(if (anime) "暂无追番" else "暂无订阅的合集")
-            else FullBleedRow(16.dp, Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                items(pages.rows.take(5), key = { it.id }) { entry ->
-                    if (anime) MineSeriesRow(entry, true, select, Modifier.width(seriesWidth))
-                    else MineFolderCard(entry.cover, entry.title, entry.note, width) { select(entry) }
+            CardBoundary(shape, enabled = !TeakUiStyle.isClassic) {
+                if (pages.rows.isEmpty()) pages.Footer(if (anime) "暂无追番" else "暂无订阅的合集")
+                else FullBleedRow(16.dp, Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                    items(pages.rows.take(5), key = { it.id }) { entry ->
+                        if (anime) MineSeriesRow(entry, true, select, Modifier.width(seriesWidth))
+                        else MineFolderCard(entry.cover, entry.title, entry.note, width) { select(entry) }
+                    }
                 }
             }
         }

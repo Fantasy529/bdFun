@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.design.CardLevel
+import com.aritxonly.bdfun.design.CardBoundary
 import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 
@@ -39,7 +39,6 @@ internal fun FeedCard(
     val settings = LocalSettingsBindings.current
     val classic = TeakUiStyle.isClassic
     val shape = rememberCardShape()
-    val forwardedLevel = if (flat || classic) CardLevel.Outer else CardLevel.Inner
     val oneTake = rememberOneTakeAnchor()
     val density = LocalDensity.current
     val cardRadiusPx = { if (flat || classic) 0f else shape.radiusPx(oneTake.coordinates, density) }
@@ -61,7 +60,13 @@ internal fun FeedCard(
             onMore = actions.onMore,
         )
         FeedCardText(item, presentation.expanded)
-        FeedCardMedia(item, actions, presentation, photo, oneTake, cardRadiusPx, settings.photoViewerDynamicInfo, forwardedLevel)
+        if (item.images.isNotEmpty() || item.pgcCover.isNotBlank() || item.video != null ||
+            item.orig != null || item.liveRecommendation != null
+        ) {
+            CardBoundary(shape, enabled = !flat && !classic) {
+                FeedCardMedia(item, actions, presentation, photo, oneTake, cardRadiusPx, settings.photoViewerDynamicInfo)
+            }
+        }
         FeedCardFooter(item, presentation, actions)
     }
 }
@@ -122,7 +127,6 @@ private fun FeedCardMedia(
     oneTake: OneTakeAnchor,
     cardRadiusPx: () -> Float,
     footerExpandedOnOpen: Boolean,
-    forwardedLevel: CardLevel,
 ) {
     val context = LocalContext.current
     if (item.images.isNotEmpty()) {
@@ -165,7 +169,7 @@ private fun FeedCardMedia(
             )
         } else actions.onOpen()
     }
-    FeedCardAttachments(item, actions, presentation, forwardedLevel) { video ->
+    FeedCardAttachments(item, actions, presentation) { video ->
         oneTake.open(context, video, cardRadiusPx()) { actions.onOpenVideo(video) }
     }
 }

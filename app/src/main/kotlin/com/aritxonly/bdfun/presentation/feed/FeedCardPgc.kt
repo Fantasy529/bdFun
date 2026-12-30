@@ -1,8 +1,7 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.design.CardLevel
 import androidx.compose.ui.draw.clip
-import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -36,7 +35,7 @@ internal fun FeedCardPgc(
     val colors = MiuixTheme.colorScheme
     val open = if (item.pgcSeasonId > 0L && onOpenVideo != null) onOpenVideo else onOpen
     if (item.pgcCover.isNotBlank()) {
-        val shape = rememberCardShape(CardLevel.Inner)
+        val shape = rememberMediaCardShape()
         Spacer(Modifier.height(10.dp))
         Box(
             modifier = Modifier

@@ -36,6 +36,26 @@ class CardRadiusTest {
         }
     }
 
+    @Test fun detachedMediaKeepsInnerWhileAnIndependentCardStartsAtOuter() {
+        assertEquals(CardLevel.Outer, childCardLevel(null))
+        assertEquals(CardLevel.Inner, childCardLevel(null, media = true))
+        for (parent in CardLevel.entries) {
+            assertEquals(parent.child, childCardLevel(parent))
+            assertEquals(parent.child, childCardLevel(parent, media = true))
+        }
+    }
+
+    @Test fun automaticAndExplicitRadiiMatchForEveryLayer() {
+        for (size in listOf(32f, 64f, 128f, 320f)) {
+            var parent: CardLevel? = null
+            for (explicit in listOf(CardLevel.Outer, CardLevel.Inner, CardLevel.Nested, CardLevel.Nested)) {
+                val automatic = childCardLevel(parent)
+                assertEquals(cardRadiusDp(22f, size, 200f, explicit), cardRadiusDp(22f, size, 200f, automatic), 0f)
+                parent = automatic
+            }
+        }
+    }
+
     @Test fun levelSaturatesAtSecondInset() {
         assertEquals(CardLevel.Inner, CardLevel.Outer.child)
         assertEquals(CardLevel.Nested, CardLevel.Inner.child)

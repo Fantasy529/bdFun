@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.design.CardLevel
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -12,7 +11,6 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
 @Composable
 internal fun FeedCardAttachments(
     item: FeedItem, actions: FeedCardActions, presentation: FeedCardPresentation,
-    forwardedLevel: CardLevel,
     onOpenVideo: (VideoItem) -> Unit,
 ) {
 
@@ -37,7 +35,6 @@ internal fun FeedCardAttachments(
         Spacer(Modifier.height(8.dp))
         ForwardedFeedBlock(
             item = orig,
-            level = forwardedLevel,
             onMore = actions.onOriginalMore,
             onOpen = { actions.onOpenForwarded(orig) },
             onOpenVideo = onOpenVideo,

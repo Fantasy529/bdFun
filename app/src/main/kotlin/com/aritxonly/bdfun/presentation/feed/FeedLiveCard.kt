@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.design.CardLevel
-import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -29,11 +28,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun FeedLiveCard(
     live: FeedLiveRecommendation,
-    level: CardLevel = CardLevel.Inner,
 ) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
-    val shape = rememberCardShape(level)
+    val shape = rememberMediaCardShape()
     Column(Modifier.fillMaxWidth().reuseMediaCardLayer().clip(shape)
         .background(colors.surfaceContainerHigh).clickable(enabled = live.roomId > 0) {
             // 站内直播详情页，而不是甩给浏览器。

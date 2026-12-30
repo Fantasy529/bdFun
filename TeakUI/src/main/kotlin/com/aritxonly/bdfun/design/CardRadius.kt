@@ -9,8 +9,11 @@ enum class CardLevel(internal val factor: Float) {
     Inner(0.8f),
     Nested(0.64f);
 
-    val child: CardLevel get() = if (this == Outer) Inner else Nested
+    internal val child: CardLevel get() = if (this == Outer) Inner else Nested
 }
+
+internal fun childCardLevel(parent: CardLevel?, media: Boolean = false): CardLevel =
+    parent?.child ?: if (media) CardLevel.Inner else CardLevel.Outer
 
 /** 同层容器只取主题与层级。极小卡片至少留出短边的五分之一，避免变成胶囊。 */
 internal fun cardRadiusDp(base: Float, width: Float, height: Float, level: CardLevel): Float {

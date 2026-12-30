@@ -8,8 +8,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import com.aritxonly.bdfun.design.CardLevel
-import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import com.aritxonly.bdfun.design.AdaptiveCardShape
 
 @Composable
@@ -27,7 +26,7 @@ internal class CoverClip(shape: AdaptiveCardShape, density: Density) {
 
 @Composable
 internal fun rememberCoverClip(): CoverClip {
-    val shape = rememberCardShape(CardLevel.Inner)
+    val shape = rememberMediaCardShape()
     val density = LocalDensity.current
     return remember(shape, density) { CoverClip(shape, density) }
 }

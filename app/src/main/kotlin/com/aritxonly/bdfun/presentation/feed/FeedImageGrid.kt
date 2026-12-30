@@ -1,8 +1,7 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.design.CardLevel
 import androidx.compose.ui.draw.clip
-import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,14 +28,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun FeedImageGrid(
     images: List<String>,
     imageAspectRatios: Map<String, Double?>,
-    level: CardLevel = CardLevel.Inner,
     /** origins 与 images 同序：查看器靠它把每一页分别收拢回自己的缩略图。 */
     onOpen: (String, Rect, Float, List<Rect?>) -> Unit,
 ) {
     if (images.isEmpty()) return
     val colors = MiuixTheme.colorScheme
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val shape = rememberCardShape(level)
+    val shape = rememberMediaCardShape()
     // 点击时从坐标对象取实时边界，无需监听所有祖先的位置变化。
     val coords = remember(images) { mutableMapOf<String, androidx.compose.ui.layout.LayoutCoordinates>() }
     if (images.size == 1) {

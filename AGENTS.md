@@ -1107,3 +1107,7 @@ bdFun 通用图标使用 `TeakIcons.*`，已有的 `AdaptiveTeakUIIcons.current`
 - 个人空间投稿“播放全部”先用已加载第一页起播，后台用队列 generation 补全分页并更新本地合集，不再导航前 await 全部投稿；mode 2 合集保持原行为。
 - `InAppWebActivity` 删除；`openInAppWebPage` 仅走默认浏览器 CustomTab/ACTION_VIEW，只有登录 `WebLoginScreen` 保留 WebView。
 - 验证：`:app:assembleDebug`、`:app:testDebugUnitTest`、`:feature:video:testDebugUnitTest`、`:infra:bili:testDebugUnitTest`、`:core:domain:test`、`checkLayering`（PSI 0 violations）通过。UI 效果与起播手感需真机复核。
+
+### STYLE-01 卡片圆角层级（#373、#377）
+
+bdFun 宿主的普通卡片使用 `rememberCardShape()`，独立缩略图使用 `rememberMediaCardShape()`。有独立子卡的可见容器在自己的裁剪范围内用 `CardBoundary(shape) { ... }` 包住内容，子卡自动继承最近边界的下一层。平铺或经典直角外层使用 `enabled = false` 重置，单独弹层可用 `CardLevel.Outer` 指定根级。普通布局包装和贴边封面不计层，不给每个列表项增加空的边界。转场与裁剪共享同一作用域的形状。同层保持固定半径，极小尺寸上限见 `CardRadius.kt`。不要用滚动坐标、父尺寸或布局节点深度计算层级。
