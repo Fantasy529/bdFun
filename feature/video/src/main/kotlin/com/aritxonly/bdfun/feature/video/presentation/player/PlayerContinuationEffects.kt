@@ -61,13 +61,19 @@ fun BindPlayerContinuation(
                 playback.play()
                 playback.acknowledgeEnd()
             }
-            PlaybackContinuation.NextPage -> onPageSelected(
-                fullscreenInfo.pages[
-                    (fullscreenInfo.pages.indexOfFirst { it.cid == fullscreenInfo.currentCid } + 1)
-                        .coerceAtMost(fullscreenInfo.pages.lastIndex)
-                ],
-            )
-            PlaybackContinuation.RestartCollection -> onPageSelected(fullscreenInfo.pages[fsCollectionStart])
+            PlaybackContinuation.NextPage -> {
+                ui.continuePlayback.value = true
+                onPageSelected(
+                    fullscreenInfo.pages[
+                        (fullscreenInfo.pages.indexOfFirst { it.cid == fullscreenInfo.currentCid } + 1)
+                            .coerceAtMost(fullscreenInfo.pages.lastIndex)
+                    ],
+                )
+            }
+            PlaybackContinuation.RestartCollection -> {
+                ui.continuePlayback.value = true
+                onPageSelected(fullscreenInfo.pages[fsCollectionStart])
+            }
             PlaybackContinuation.NextInQueue -> {
                 playback.acknowledgeEnd()
                 page.requestAutoNext()

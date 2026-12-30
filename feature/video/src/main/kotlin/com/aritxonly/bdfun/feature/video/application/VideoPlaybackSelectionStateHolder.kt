@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.update
 data class VideoPlaybackSelection(
     val bvid: String, val cid: Long, val quality: Int,
     val autoQuality: Boolean = quality == 0, val resumePositionMs: Long = 0,
-    val fromPlaybackEnd: Boolean = false,
 )
 
 /** 显式定位 > 本地进度 > 云端进度；切集清零，手动换档延续当前播放位置。 */
@@ -22,20 +21,15 @@ class VideoPlaybackSelectionStateHolder(bvid: String, cid: Long, quality: Int, i
         return true
     }
 
-    fun selectPage(cid: Long, bvid: String = mutableState.value.bvid, fromPlaybackEnd: Boolean = false) {
-        mutableState.update { it.copy(bvid = bvid, cid = cid, resumePositionMs = 0L, fromPlaybackEnd = fromPlaybackEnd) }
-    }
-
-    /** 自动切集只强制目标分 P 起播一次；之后换源仍按用户设置和暂停状态处理。 */
-    fun consumePlaybackEnd() {
-        mutableState.update { if (it.fromPlaybackEnd) it.copy(fromPlaybackEnd = false) else it }
+    fun selectPage(cid: Long, bvid: String = mutableState.value.bvid) {
+        mutableState.update { it.copy(bvid = bvid, cid = cid, resumePositionMs = 0L) }
     }
 
     fun restoreCid(cid: Long, requestedCid: Long = 0L, bvid: String = mutableState.value.bvid) {
         mutableState.update {
             // 历史分 P 已不存在时，不能把它的播放时间带到默认分 P。
             val position = if (requestedCid <= 0L || requestedCid == cid) it.resumePositionMs else 0L
-            it.copy(cid = cid, bvid = bvid.ifBlank { it.bvid }, resumePositionMs = position, fromPlaybackEnd = false)
+            it.copy(cid = cid, bvid = bvid.ifBlank { it.bvid }, resumePositionMs = position)
         }
     }
     fun offerCloudResume(positionMs: Long) {

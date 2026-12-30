@@ -121,11 +121,8 @@ class VideoDetailViewActions(
         }
     }
 
-    /** 播完自动续播的强制起播只生效一次，避免之后暂停换源时被再次拉起。 */
-    fun consumePlaybackEnd() = selectionController.consumePlaybackEnd()
-
     /** 切到多 P 视频的某一集：换 cid、重置进度、重新拉播放流。 */
-    fun switchPage(page: com.aritxonly.bdfun.core.model.video.VideoPage, fromPlaybackEnd: Boolean = false) {
+    fun switchPage(page: com.aritxonly.bdfun.core.model.video.VideoPage) {
         val d = detail ?: return
         if (page.cid == currentCid) return
         // 合集里的跨 bvid 单集：在当前播放器内切换，不跳新 Activity
@@ -138,7 +135,7 @@ class VideoDetailViewActions(
                     VideoStreamRequest(d, qualityId, page.cid, page.duration,
                         settings.codecPreference, settings.cdnService),
                 ) { loaded ->
-                    selectionController.selectPage(page.cid, loaded.bvid, fromPlaybackEnd)
+                    selectionController.selectPage(page.cid, loaded.bvid)
                     host.progressMs = 0L
                 }
             }
@@ -151,7 +148,7 @@ class VideoDetailViewActions(
                     VideoStreamRequest(d, qualityId, page.cid, page.duration,
                         settings.codecPreference, settings.cdnService),
                 ) { loaded ->
-                    selectionController.selectPage(page.cid, loaded.bvid, fromPlaybackEnd)
+                    selectionController.selectPage(page.cid, loaded.bvid)
                     host.progressMs = 0L
                 }
                 if (switched) {
@@ -162,7 +159,7 @@ class VideoDetailViewActions(
             return
         }
         detailController.clearPageSource()
-        selectionController.selectPage(page.cid, fromPlaybackEnd = fromPlaybackEnd)
+        selectionController.selectPage(page.cid)
         host.progressMs = 0L
         scope.launch {
             detailController.switchStream(

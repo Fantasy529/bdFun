@@ -32,4 +32,9 @@ class VideoPlayerAssemblyTest {
         assertEquals(123L, output.presentation.fullscreenInfo.onlineCount)
         assertTrue(output.presentation.pictureInPicture)
     }
+    @Test fun continuationStartsNewSourceIndependentlyOfEntryAutoPlay() {
+        assertTrue(shouldAutoPlaySource(entryAutoPlay = false, continuePlayback = true))
+        assertFalse(shouldAutoPlaySource(entryAutoPlay = false, continuePlayback = false))
+        assertTrue(shouldAutoPlaySource(entryAutoPlay = true, continuePlayback = false))
+    }
 }

@@ -21,8 +21,6 @@ class VideoDetailPlayerActionBindings(
     transport = VideoTransportActions(
         onPlayStateChanged = { playing = it },
         onPageSelected = { actions.switchPage(it) },
-        onPageEnded = { actions.switchPage(it, fromPlaybackEnd = true) },
-        onAutoPlayConsumed = actions::consumePlaybackEnd,
         onSubtitleSelected = { track -> scope.launch { metadataController.selectSubtitle(track) } },
         onRetrySubtitles = { scope.launch { metadataController.retrySubtitles() } },
         onQualitySelected = { actions.switchQuality(it) },

@@ -24,7 +24,6 @@ fun BindPlayerSource(
     presentation: VideoPlayerPresentation,
     ui: VideoPlayerUiStateHolder, diagnostics: PlayerDiagnostics, autoPlay: () -> Boolean,
     progress: com.aritxonly.bdfun.core.domain.PlaybackProgressRepository, resumePlayback: () -> Boolean,
-    onAutoPlayConsumed: () -> Unit = {},
 ) {
     val slot = LocalPortraitSlot.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -91,8 +90,8 @@ fun BindPlayerSource(
         ui.preparedMediaKey.value = mediaKey
         ui.preparedVideoUrl.value = url
         ui.preparedAudioUrl.value = audioUrl
-        val startAutomatically = autoPlay()
-        onAutoPlayConsumed()
+        val startAutomatically = shouldAutoPlaySource(autoPlay(), ui.continuePlayback.value)
+        ui.continuePlayback.value = false
         if (previousKey != mediaKey) ui.waitingForPlay.value = mediaKey.takeUnless { startAutomatically }
         val next = PlaybackSource(
             videoUrl = url, audioUrl = audioUrl, mediaKey = mediaKey,
@@ -105,6 +104,10 @@ fun BindPlayerSource(
         if (slot != null) slot.prepare(next) else playback.prepare(next)
     }
 }
+
+/** 进页自动播放只负责首次进入；自动连播触发的续播不依赖该设置，必须起播。 */
+internal fun shouldAutoPlaySource(entryAutoPlay: Boolean, continuePlayback: Boolean): Boolean =
+    entryAutoPlay || continuePlayback
 
 private fun VideoMediaInput.playbackInfo(ui: VideoPlayerUiStateHolder) =
     if (ui.usingFallback.value && ui.compatibilityUrl != null) info?.copy(fallbackUrl = ui.compatibilityUrl) else info
