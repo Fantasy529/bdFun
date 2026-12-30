@@ -1111,3 +1111,5 @@ bdFun 通用图标使用 `TeakIcons.*`，已有的 `AdaptiveTeakUIIcons.current`
 ### STYLE-01 卡片圆角层级（#373、#377）
 
 bdFun 宿主的普通卡片使用 `rememberCardShape()`，独立缩略图使用 `rememberMediaCardShape()`。有独立子卡的可见容器在自己的裁剪范围内用 `CardBoundary(shape) { ... }` 包住内容，子卡自动继承最近边界的下一层。平铺或经典直角外层使用 `enabled = false` 重置，单独弹层可用 `CardLevel.Outer` 指定根级。普通布局包装和贴边封面不计层，不给每个列表项增加空的边界。转场与裁剪共享同一作用域的形状。同层保持固定半径，极小尺寸上限见 `CardRadius.kt`。不要用滚动坐标、父尺寸或布局节点深度计算层级。
+
+层级只随可见边界切换，使用静态 CompositionLocal。切换会重组该边界的内容，不能把尺寸或滚动状态放入其中。默认主题按层级共享不可变形状，子树仍读取自己的主题值。不能跨卡片共享可变 Path、坐标或 Outline。

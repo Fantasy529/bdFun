@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -64,6 +65,7 @@ private class RadiusFixture {
     var parentHeight by mutableStateOf(150.dp)
     var globalRadius by mutableStateOf(22.dp)
     var items by mutableStateOf((0 until 50).toList())
+    var childState: Any? = null
     val list = LazyListState()
     val samples = RadiusSamples()
 }
@@ -97,7 +99,15 @@ private fun RadiusFixtureContent(fixture: RadiusFixture) {
                 Box(Modifier.height(fixture.parentHeight).padding(2.dp)) {
                     Column {
                         val child = rememberCardShape()
-                        RadiusProbe("child", child, samples)
+                        val state = remember { Any() }
+                        SideEffect { fixture.childState = state }
+                        Row {
+                            RadiusProbe("child", child, samples)
+                            // 层级来自外部边界，但局部主题必须优先于默认形状缓存。
+                            CompositionLocalProvider(LocalTeakCornerRadius provides 20.dp) {
+                                RadiusProbe("override", rememberCardShape(), samples)
+                            }
+                        }
                         CardBoundary(child, enabled = !fixture.flat) {
                             Row {
                                 RadiusProbe("nested", rememberCardShape(), samples)
@@ -149,6 +159,14 @@ internal fun Instrumentation.verifyAutoCardRadius() {
         expect("independent-media", 17.5f)
         expect("lazy-0", 17.5f)
         expect("lazy-1", 22f)
+        expect("override", 16f)
+        lateinit var childState: Any
+        runOnMainSync {
+            childState = checkNotNull(fixture.childState)
+            val shapes = fixture.samples.values
+            check(shapes.getValue("child").shape === shapes.getValue("independent-media").shape)
+            check(shapes.getValue("nested").shape === shapes.getValue("media").shape)
+        }
 
         runOnMainSync { fixture.parentHeight = 180.dp }
         settle()
@@ -157,6 +175,8 @@ internal fun Instrumentation.verifyAutoCardRadius() {
         runOnMainSync { fixture.parentEnabled = false }
         settle()
         expect("child", 22f)
+        expect("override", 20f)
+        runOnMainSync { check(fixture.childState === childState) }
         expect("nested", 17.5f)
         expect("media", 17.5f)
         runOnMainSync { fixture.parentEnabled = true; fixture.flat = true }
@@ -168,6 +188,8 @@ internal fun Instrumentation.verifyAutoCardRadius() {
         settle()
         expect("root", 16f)
         expect("child", 13f)
+        expect("override", 16f)
+        runOnMainSync { check(fixture.childState === childState) }
         expect("nested", 10f)
         expect("grid", 16f)
         expect("independent-media", 13f)

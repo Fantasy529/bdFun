@@ -32,8 +32,12 @@ class PrivateChatLaunchRegression : Instrumentation() {
     override fun onStart() {
         if (suite == "auto-card-radius") { verifyAutoCardRadius(); return }
         if (suite == "return-tail") {
-            verifyReturnTail(!material.startsWith("ordinary"), playbackBvid, material.endsWith("-timing"),
-                autoRadius = material == "auto-radius-timing")
+            val cardMode = when (material) {
+                "auto-radius-timing" -> ReturnCard.Automatic
+                "explicit-radius-timing" -> ReturnCard.Explicit
+                else -> ReturnCard.Square
+            }
+            verifyReturnTail(!material.startsWith("ordinary"), playbackBvid, material.endsWith("-timing"), cardMode)
             return
         }
         if (suite == "home-segment") { AdaptiveShellRegression(this, "device").verifyPhoneHomeSegment(); return }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import com.aritxonly.bdfun.design.CardBoundary
+import com.aritxonly.bdfun.design.CardLevel
 import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.bdfun.ui.rememberCardRadiusPx
 import androidx.compose.ui.graphics.Color
@@ -44,9 +45,11 @@ private fun VideoActivity.previewForTest(progress: Float) {
     }
 }
 
+internal enum class ReturnCard { Square, Explicit, Automatic }
+
 /** 红色为截图，蓝色为真实卡片，右边的绿色条与列表同步移动。 */
 internal fun Instrumentation.verifyReturnTail(
-    predictive: Boolean, playbackBvid: String?, timingOnly: Boolean, autoRadius: Boolean = false,
+    predictive: Boolean, playbackBvid: String?, timingOnly: Boolean, cardMode: ReturnCard,
 ) {
     fun main(block: () -> Unit) {
         var outcome = Result.success(Unit)
@@ -70,11 +73,19 @@ internal fun Instrumentation.verifyReturnTail(
                             Row(Modifier.fillMaxWidth().height(120.dp)) {
                                 anchor = rememberOneTakeAnchor()
                                 val card = anchor.modifier.weight(3f).fillMaxHeight()
-                                if (autoRadius) CardBoundary(rememberCardShape()) {
-                                    val shape = rememberCardShape()
-                                    radiusPx = rememberCardRadiusPx(anchor, shape)
-                                    Box(card.clip(shape).background(tint.value))
-                                } else Box(card.background(tint.value))
+                                when (cardMode) {
+                                    ReturnCard.Square -> Box(card.background(tint.value))
+                                    ReturnCard.Explicit -> {
+                                        val shape = rememberCardShape(CardLevel.Inner)
+                                        radiusPx = rememberCardRadiusPx(anchor, shape)
+                                        Box(card.clip(shape).background(tint.value))
+                                    }
+                                    ReturnCard.Automatic -> CardBoundary(rememberCardShape()) {
+                                        val shape = rememberCardShape()
+                                        radiusPx = rememberCardRadiusPx(anchor, shape)
+                                        Box(card.clip(shape).background(tint.value))
+                                    }
+                                }
                                 Box(Modifier.weight(1f).fillMaxHeight().background(Color.Green))
                             }
                         }
@@ -96,7 +107,7 @@ internal fun Instrumentation.verifyReturnTail(
                     play = 0L, danmaku = 0L, duration = 0, pubdate = 0L,
                 )
                 val radius = radiusPx()
-                if (autoRadius) check(kotlin.math.abs(radius / source.resources.displayMetrics.density - 17.5f) < .01f)
+                if (cardMode != ReturnCard.Square) check(kotlin.math.abs(radius / source.resources.displayMetrics.density - 17.5f) < .01f)
                 anchor.open(source, snapshot, radius, android.graphics.Color.WHITE) {
                     error("未走一镜到底入口")
                 }

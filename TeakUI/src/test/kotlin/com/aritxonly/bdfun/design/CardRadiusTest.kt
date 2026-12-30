@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.design
 
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -8,6 +9,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CardRadiusTest {
+    private fun cardRadiusDp(base: Float, width: Float, height: Float, level: CardLevel): Float =
+        AdaptiveCardShape(base.dp, level).radius(Size(width, height), Density(1f))
+
+    @Test fun cachedTargetStillClampsEachOutlineAndRecoversWhenResized() {
+        val shape = AdaptiveCardShape(22.dp, CardLevel.Outer)
+        val density = Density(2f)
+        assertEquals(22f, shape.radius(IntSize(160, 220), density), 0f)
+        assertEquals(12.5f, shape.radius(IntSize(64, 220), density), 0f)
+        assertEquals(22f, shape.radius(IntSize(160, 220), density), 0f)
+    }
+
     @Test fun sameLevelKeepsItsRadiusAcrossLayoutsAndContentHeights() {
         for ((width, height) in listOf(
             366f to 310f, 178f to 182f, 342f to 192.375f, 150f to 84.375f,
