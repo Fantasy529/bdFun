@@ -22,10 +22,12 @@ internal fun readVideoDetail(data: JSONObject): VideoDetailDto {
         timing = VideoTimingDto(data.l("pubdate"), data.optInt("duration", 0), data.l("cid"),
             readVideoDimension(data.optJSONObject("dimension"))),
         category = data.s("tname"), collection = readCollection(data),
-        rights = VideoRightsDto(data.optInt("copyright", 0), data.hasChargeBadge()),
-        staff = data.optJSONArray("staff").objects().map {
-            VideoStaffDto(it.l("mid"), it.s("name"), it.s("face"), it.s("title"))
-        }.filter { it.mid > 0 && it.name.isNotBlank() },
+        extras = VideoDetailExtrasDto(
+            rights = VideoRightsDto(data.optInt("copyright", 0), data.hasChargeBadge()),
+            staff = data.optJSONArray("staff").objects().map {
+                VideoStaffDto(it.l("mid"), it.s("name"), it.s("face"), it.s("title"))
+            }.filter { it.mid > 0 && it.name.isNotBlank() },
+        ),
         interaction = VideoInteractionDto(
             req?.optInt("like", 0) == 1,
             (req?.optInt("coin", 0) ?: 0) > 0,

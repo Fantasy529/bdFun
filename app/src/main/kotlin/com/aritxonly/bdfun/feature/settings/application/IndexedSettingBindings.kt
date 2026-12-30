@@ -59,8 +59,6 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
         { repository.playback.showDiscAfterVideo = (it as SettingValue.Flag).value }),
     "background_pip" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.backgroundPip) },
         { repository.playback.backgroundPip = (it as SettingValue.Flag).value }),
-    "show_joint_staff" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showJointStaff) },
-        { repository.playback.showJointStaff = (it as SettingValue.Flag).value }),
     "exit_video_control" to IndexedSettingBinding({ SettingValue.Number(repository.playback.exitVideoControl) },
         { repository.playback.exitVideoControl = (it as SettingValue.Number).value }),
     "disc_breath_enabled" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.discBreathEnabled) },
@@ -138,6 +136,8 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
 )
 
 private fun otherBindings(repository: SettingsRepository) = mapOf(
+    "show_joint_staff" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showJointStaff) },
+        { repository.playback.showJointStaff = (it as SettingValue.Flag).value }),
     "show_video_music" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showVideoMusic) },
         { repository.playback.showVideoMusic = (it as SettingValue.Flag).value }),
 
