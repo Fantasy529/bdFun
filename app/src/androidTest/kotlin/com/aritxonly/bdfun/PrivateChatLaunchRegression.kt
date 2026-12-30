@@ -11,15 +11,26 @@ import com.aritxonly.bdfun.navigation.createRouteIntent
 /** 使用游客数据进入真实页面，覆盖 JVM 状态测试看不到的 CompositionLocal 装配顺序。 */
 class PrivateChatLaunchRegression : Instrumentation() {
     private var suite: String? = null
+    private var playbackBvid: String? = null
     private var material = "device"
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
+        playbackBvid = arguments?.getString("playbackBvid")?.takeIf { it.isNotBlank() }
         suite = arguments?.getString("suite")
         material = arguments?.getString("material") ?: "device"
         start()
     }
 
+    override fun callActivityOnCreate(activity: Activity, icicle: Bundle?) {
+        super.callActivityOnCreate(activity, icicle)
+        if (suite == "return-tail" && activity is VideoActivity) {
+            if (playbackBvid == null) activity.showReturnTestContent()
+            activity.sampleOpeningFrames()
+        }
+    }
+
     override fun onStart() {
+        if (suite == "return-tail") { verifyReturnTail(!material.startsWith("ordinary"), playbackBvid, material.endsWith("-timing")); return }
         if (suite == "home-segment") { AdaptiveShellRegression(this, "device").verifyPhoneHomeSegment(); return }
         if (suite == "library-slide") { verifyLibrarySlide(); return }
         if (suite == "origin-switch") { AdaptiveShellRegression(this, "device").verifyOriginSwitch(); return }
