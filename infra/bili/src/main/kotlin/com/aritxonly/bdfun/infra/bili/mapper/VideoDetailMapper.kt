@@ -22,9 +22,11 @@ internal fun readVideoDetail(data: JSONObject): VideoDetailDto {
         timing = VideoTimingDto(data.l("pubdate"), data.optInt("duration", 0), data.l("cid"),
             readVideoDimension(data.optJSONObject("dimension"))),
         category = data.s("tname"), collection = readCollection(data),
-        rights = VideoRightsDto(data.optInt("copyright", 0), data.hasChargeBadge()),
-        argueMsg = data.optJSONObject("argue_info")?.s("argue_msg").orEmpty().trim(),
-        argueLink = data.optJSONObject("argue_info")?.s("argue_link").orEmpty().trim(),
+        extras = VideoDetailExtrasDto(
+            rights = VideoRightsDto(data.optInt("copyright", 0), data.hasChargeBadge()),
+            argueMsg = data.optJSONObject("argue_info")?.s("argue_msg").orEmpty().trim(),
+            argueLink = data.optJSONObject("argue_info")?.s("argue_link").orEmpty().trim(),
+        ),
         interaction = VideoInteractionDto(
             req?.optInt("like", 0) == 1,
             (req?.optInt("coin", 0) ?: 0) > 0,
@@ -135,8 +137,7 @@ internal fun mapVideoDetail(dto: VideoDetailDto, cleanHtml: (String) -> String):
         favorited = dto.interaction.favorited,
     ),
     videoDimension = VideoDimension(dto.timing.dimension.width, dto.timing.dimension.height),
-    argueMsg = dto.argueMsg,
-    argueLink = dto.argueLink,
+    argue = VideoArgueInfo(dto.argueMsg, dto.argueLink),
 )
 
 internal fun readVideoStats(stat: JSONObject?): VideoStatsDto = VideoStatsDto(

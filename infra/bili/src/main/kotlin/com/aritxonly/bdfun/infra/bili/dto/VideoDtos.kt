@@ -7,7 +7,14 @@ internal data class VideoDetailDto(
     val bvid: String, val aid: Long, val title: String, val cover: String,
     val description: VideoDescriptionDto, val owner: VideoOwnerDto, val stats: VideoStatsDto,
     val timing: VideoTimingDto, val category: String, val collection: VideoCollectionDto,
-    val interaction: VideoInteractionDto, val rights: VideoRightsDto = VideoRightsDto(),
+    val interaction: VideoInteractionDto, val extras: VideoDetailExtrasDto = VideoDetailExtrasDto(),
+) {
+    val rights get() = extras.rights
+    val argueMsg get() = extras.argueMsg
+    val argueLink get() = extras.argueLink
+}
+internal data class VideoDetailExtrasDto(
+    val rights: VideoRightsDto = VideoRightsDto(),
     val argueMsg: String = "", val argueLink: String = "",
 )
 internal data class VideoDimensionDto(val width: Int = 0, val height: Int = 0)
