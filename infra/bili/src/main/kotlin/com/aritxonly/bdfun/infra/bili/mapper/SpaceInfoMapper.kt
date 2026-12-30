@@ -3,6 +3,9 @@ package com.aritxonly.bdfun.infra.bili.mapper
 import com.aritxonly.bdfun.core.model.user.UserProfileStats
 import com.aritxonly.bdfun.core.model.user.UserProfileExperience
 import com.aritxonly.bdfun.core.model.user.UserProfileDecoration
+import com.aritxonly.bdfun.core.model.user.ContractLayer
+import com.aritxonly.bdfun.core.model.user.ContractResource
+import com.aritxonly.bdfun.core.model.user.ContractReward
 import com.aritxonly.bdfun.core.model.user.SpaceInfo
 import com.aritxonly.bdfun.core.model.user.UserProfile
 import com.aritxonly.bdfun.core.model.video.VideoItem
@@ -33,6 +36,7 @@ internal fun mapSpaceInfo(
         liveRoomId = info.optJSONObject("live_room")?.let {
             if (it.optInt("liveStatus") == 1) it.optLong("roomid").coerceAtLeast(0L) else 0L
         } ?: 0L,
+        contract = readContractResource(payloads.appSpace),
     )
 }
 
