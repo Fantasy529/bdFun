@@ -143,7 +143,6 @@ internal class AppContainer(
     )
     private data class HomeSlot(val job: Job, val view: HomeFeedState)
     private val homeFirstScreenReadiness = HomeFirstScreenReadiness()
-    /** 进程级稳定投影；首页资源槽随账号切换时，开屏仍观察同一状态流。 */
     val homeFirstScreenReady = homeFirstScreenReadiness.state
     /** 首页推荐与视频页「相关推荐」共用同一份反馈实现。 */
     val recommendationActions: com.aritxonly.bdfun.core.domain.RecommendationActionsRepository =
@@ -161,11 +160,7 @@ internal class AppContainer(
             blockUser = { mid -> commentContentRepository.block(mid) })
         homeFirstScreenReadiness.bind(view.firstScreenReady, scope)
         HomeSlot(job, view)
-    }, { slot ->
-        homeFirstScreenReadiness.clear()
-        slot.view.close()
-        slot.job.cancel()
-    })
+    }, { slot -> homeFirstScreenReadiness.clear(); slot.view.close(); slot.job.cancel() })
     val homeFeedState: HomeFeedState get() = homeSlot.get().view
     // 首页「直播」「番剧」两段：与推荐页同一套壳，状态在各自 feature 下，接口走 infra 仓储。
     val livePageState by lazy {
