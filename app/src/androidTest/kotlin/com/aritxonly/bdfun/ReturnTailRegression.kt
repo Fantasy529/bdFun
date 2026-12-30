@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import com.aritxonly.bdfun.design.CardBoundary
+import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.ui.rememberCardRadiusPx
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.ui.OneTakeAnchor
@@ -41,7 +45,9 @@ private fun VideoActivity.previewForTest(progress: Float) {
 }
 
 /** 红色为截图，蓝色为真实卡片，右边的绿色条与列表同步移动。 */
-internal fun Instrumentation.verifyReturnTail(predictive: Boolean, playbackBvid: String?, timingOnly: Boolean) {
+internal fun Instrumentation.verifyReturnTail(
+    predictive: Boolean, playbackBvid: String?, timingOnly: Boolean, autoRadius: Boolean = false,
+) {
     fun main(block: () -> Unit) {
         var outcome = Result.success(Unit)
         runOnMainSync { outcome = runCatching(block) }
@@ -53,6 +59,7 @@ internal fun Instrumentation.verifyReturnTail(predictive: Boolean, playbackBvid:
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as SettingsActivity
         val tint = mutableStateOf(Color.Red)
         lateinit var anchor: OneTakeAnchor
+        var radiusPx: () -> Float = { 0f }
         main {
             // 默认使用测试内容，仅显式指定稿件时才验证实际播放。
             source.setContent {
@@ -62,7 +69,12 @@ internal fun Instrumentation.verifyReturnTail(predictive: Boolean, playbackBvid:
                         item {
                             Row(Modifier.fillMaxWidth().height(120.dp)) {
                                 anchor = rememberOneTakeAnchor()
-                                Box(anchor.modifier.weight(3f).fillMaxHeight().background(tint.value))
+                                val card = anchor.modifier.weight(3f).fillMaxHeight()
+                                if (autoRadius) CardBoundary(rememberCardShape()) {
+                                    val shape = rememberCardShape()
+                                    radiusPx = rememberCardRadiusPx(anchor, shape)
+                                    Box(card.clip(shape).background(tint.value))
+                                } else Box(card.background(tint.value))
                                 Box(Modifier.weight(1f).fillMaxHeight().background(Color.Green))
                             }
                         }
@@ -83,7 +95,9 @@ internal fun Instrumentation.verifyReturnTail(predictive: Boolean, playbackBvid:
                     cover = "", ownerName = "", ownerFace = "", ownerMid = 0L,
                     play = 0L, danmaku = 0L, duration = 0, pubdate = 0L,
                 )
-                anchor.open(source, snapshot, 0f, android.graphics.Color.WHITE) {
+                val radius = radiusPx()
+                if (autoRadius) check(kotlin.math.abs(radius / source.resources.displayMetrics.density - 17.5f) < .01f)
+                anchor.open(source, snapshot, radius, android.graphics.Color.WHITE) {
                     error("未走一镜到底入口")
                 }
             }

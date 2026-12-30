@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.design.AdaptiveCardShape
 import com.aritxonly.bdfun.design.CardBoundary
-import com.aritxonly.bdfun.design.CardLevel
 import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.bdfun.design.rememberMediaCardShape
+import com.aritxonly.bdfun.ui.FeedCardShape
 import com.aritxonly.teakui.LocalTeakCornerRadius
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -101,7 +101,7 @@ private fun RadiusFixtureContent(fixture: RadiusFixture) {
                         CardBoundary(child, enabled = !fixture.flat) {
                             Row {
                                 RadiusProbe("nested", rememberCardShape(), samples)
-                                RadiusProbe("explicit", rememberCardShape(CardLevel.Outer), samples)
+                                RadiusProbe("grid", FeedCardShape, samples)
                                 RadiusProbe("media", rememberMediaCardShape(), samples)
                             }
                         }
@@ -145,7 +145,7 @@ internal fun Instrumentation.verifyAutoCardRadius() {
         expect("child", 17.5f)
         expect("nested", 14f)
         expect("media", 14f)
-        expect("explicit", 22f)
+        expect("grid", 22f)
         expect("independent-media", 17.5f)
         expect("lazy-0", 17.5f)
         expect("lazy-1", 22f)
@@ -169,7 +169,7 @@ internal fun Instrumentation.verifyAutoCardRadius() {
         expect("root", 16f)
         expect("child", 13f)
         expect("nested", 10f)
-        expect("explicit", 16f)
+        expect("grid", 16f)
         expect("independent-media", 13f)
 
         runBlocking(Dispatchers.Main) { fixture.list.scrollToItem(40) }
