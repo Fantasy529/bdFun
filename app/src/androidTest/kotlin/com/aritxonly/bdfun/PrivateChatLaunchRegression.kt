@@ -21,6 +21,7 @@ class PrivateChatLaunchRegression : Instrumentation() {
 
     override fun onStart() {
         if (suite == "home-segment") { AdaptiveShellRegression(this, "device").verifyPhoneHomeSegment(); return }
+        if (suite == "library-slide") { verifyLibrarySlide(); return }
         if (suite == "origin-switch") { AdaptiveShellRegression(this, "device").verifyOriginSwitch(); return }
         if (suite == "origin-chrome-press") { AdaptiveShellRegression(this, "device").verifyOriginChromePress(); return }
         if (suite == "mirror") { verifyMirrorOutput(); return }
@@ -29,9 +30,12 @@ class PrivateChatLaunchRegression : Instrumentation() {
         if (suite == "collections") { AdaptiveShellRegression(this, "device").verifyCollections(); return }
         if (suite == "action-menus") { AdaptiveShellRegression(this, "device").verifyActionMenus(); return }
         if (suite == "photo-viewer") { AdaptiveShellRegression(this, "device").verifyPhotoViewer(); return }
+        if (suite == "motion-check") { verifyMotion(); return }
+        if (suite == "comment-motion") { verifyCommentMotion(); return }
         if (suite == "dock-motion") { AdaptiveShellRegression(this, "device").verifyLiquidChrome(dockOnly = true); return }
         if (suite == "origin-liquid") { AdaptiveShellRegression(this, "device").verifyLiquidChrome(); return }
         if (suite == "adaptive-icons") { AdaptiveShellRegression(this, "device").captureIcons(); return }
+        if (suite == "pane-distance") { MessageNavigationRegression(this).settingsDistance(); return }
         if (suite == "message-navigation") { MessageNavigationRegression(this).run(); return }
         if (suite in setOf("adaptive-shell", "adaptive-interactions", "settings-material")) {
             AdaptiveShellRegression(this, material).run(
