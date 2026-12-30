@@ -12,7 +12,6 @@ import com.aritxonly.bdfun.input.setContent
 import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import androidx.activity.viewModels
-import androidx.compose.runtime.PausableMonotonicFrameClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -320,7 +319,7 @@ open class VideoActivity : OneTakeActivity() {
             )
         }
     }
-    private var motionClock: PausableMonotonicFrameClock? = null
+    private var motionClock: OneTakeFrameClock? = null
     internal fun holdDetailUpdates() {
         motionClock?.pause()
     }

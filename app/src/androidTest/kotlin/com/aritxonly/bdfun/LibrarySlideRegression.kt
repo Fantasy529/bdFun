@@ -18,7 +18,7 @@ internal fun Instrumentation.verifyLibrarySlide() {
         try {
             runOnMainSync { AppGraph.settings.predictiveBackEnabled = true }
             SystemClock.sleep(1500)
-            listOf(LibraryActivity::class.java, HistoryActivity::class.java, WatchLaterActivity::class.java, HelpActivity::class.java).joinToString { type ->
+            listOf(SettingsActivity::class.java, LibraryActivity::class.java, HistoryActivity::class.java, WatchLaterActivity::class.java, HelpActivity::class.java).joinToString { type ->
                 val monitor = addMonitor(type.name, null, false)
                 runOnMainSync {
                     source.startActivity(Intent(source, type))
@@ -27,6 +27,7 @@ internal fun Instrumentation.verifyLibrarySlide() {
                 SystemClock.sleep(1600)
                 val root = target.findViewById<ViewGroup>(android.R.id.content)
                 val page = root.getChildAt(0)
+                val origin = source.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
                 val input = object : NavigationEventInput() {
                     fun event(x: Float) = NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT,
                         touchX = x, touchY = 500f, progress = .98f)
@@ -40,10 +41,10 @@ internal fun Instrumentation.verifyLibrarySlide() {
                 runOnMainSync { target.navigationEventDispatcher.addInput(input); input.swipe() }
                 waitForIdleSync()
                 val distance = abs(page.translationX) / root.width
-                check(page.clipToOutline && root.getChildAt(1).alpha in 0.44f..0.46f) { "corner/dim ${type.name}" }
+                check(page.clipToOutline && root.getChildAt(0).alpha in 0.44f..0.46f && abs(origin.translationX) > 1f) { "corner/dim ${type.name}" }
                 runOnMainSync { input.cancel() }
                 SystemClock.sleep(950)
-                check(abs(distance - .1f) < .002f && abs(page.translationX) < 1f && !target.isFinishing) {
+                check(abs(distance - .1f) < .002f && abs(page.translationX) < 1f && origin.translationX == 0f && !target.isFinishing) {
                     "${type.name} distance=$distance cancel=${page.translationX}"
                 }
                 runOnMainSync { input.swipe(); input.commit(); target.navigationEventDispatcher.removeInput(input) }

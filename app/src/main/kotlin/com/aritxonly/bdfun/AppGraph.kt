@@ -14,6 +14,7 @@ object AppGraph {
     private var container: com.aritxonly.bdfun.di.AppContainer? = null
 
     internal fun prepareOpeningPlayer(owner: Context) = checkNotNull(container).videoPlayers.prepareOpeningPlayer(owner)
+    internal val collectionDependencies get() = checkNotNull(container).collectionDependencies
     internal val membership get() = container?.api?.membership
     internal val themePalette get() = container?.themePalette
 

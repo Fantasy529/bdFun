@@ -86,6 +86,9 @@ internal fun BdFunTheme(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
+        com.aritxonly.bdfun.design.LocalFollowMenu provides { mid, followed, toggle ->
+            com.aritxonly.bdfun.ui.followMenu(mid, followed, toggle)
+        },
         LocalTeakUseProvidedPalette provides colors.useGeneratedPalette,
         com.aritxonly.bdfun.ui.LocalMembership provides AppGraph.membership,
     ) {
