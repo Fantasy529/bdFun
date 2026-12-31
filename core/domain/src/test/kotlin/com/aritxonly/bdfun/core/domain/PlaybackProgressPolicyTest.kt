@@ -15,19 +15,21 @@ class PlaybackProgressPolicyTest {
     @Test fun minimumAndEndBoundaryRemainInclusiveForSavedProgress() {
         assertEquals(ProgressSaveDecision.Skip, playbackProgressDecision(2999, 100000))
         assertEquals(ProgressSaveDecision.Write, playbackProgressDecision(3000, 100000))
-        assertEquals(ProgressSaveDecision.Write, playbackProgressDecision(89999, 100000))
-        assertEquals(ProgressSaveDecision.Clear, playbackProgressDecision(90000, 100000))
-        assertEquals(0L, resumePlaybackProgress("90000,100000,1700000000000"))
+        assertEquals(ProgressSaveDecision.Write, playbackProgressDecision(94999, 100000))
+        assertEquals(ProgressSaveDecision.Clear, playbackProgressDecision(95000, 100000))
+        assertEquals(0L, resumePlaybackProgress("95000,100000,1700000000000"))
     }
-    @Test fun nearEndRestartThresholdIsTenPercentWithFiveSecondFloorAndMinuteCap() {
+    @Test fun nearEndRestartThresholdIsFivePercentWithFiveSecondFloorAndMinuteCap() {
         assertEquals(5_000L, resumeRestartThresholdMs(20_000))
-        assertEquals(6_000L, resumeRestartThresholdMs(60_000))
-        assertEquals(30_000L, resumeRestartThresholdMs(300_000))
-        assertEquals(60_000L, resumeRestartThresholdMs(900_000))
+        assertEquals(5_000L, resumeRestartThresholdMs(60_000))
+        assertEquals(15_000L, resumeRestartThresholdMs(300_000))
+        assertEquals(45_000L, resumeRestartThresholdMs(900_000))
+        assertEquals(60_000L, resumeRestartThresholdMs(1_800_000))
     }
     @Test fun normalizeResumePositionRestartsFromBeginningOnlyNearEnd() {
         assertEquals(60_000L, normalizeResumePositionMs(60_000, 300_000))
-        assertEquals(0L, normalizeResumePositionMs(270_000, 300_000))
+        assertEquals(270_000L, normalizeResumePositionMs(270_000, 300_000))
+        assertEquals(0L, normalizeResumePositionMs(285_000, 300_000))
         assertEquals(0L, normalizeResumePositionMs(295_000, 300_000))
         assertEquals(0L, normalizeResumePositionMs(300_000, 300_000))
         assertEquals(0L, normalizeResumePositionMs(-1L, 300_000))
