@@ -70,10 +70,12 @@ internal fun SpaceProfileDetails(
 
         Spacer(Modifier.height(8.dp))
         SpaceProfileCharge(content, actions)
+        SpaceContractCard(content, actions)
 
         Spacer(Modifier.height(4.dp))
-        Text(
-            text = "UID：$mid",
+        SpaceProfileMetaLine(
+            mid = mid,
+            ipLocation = profile?.ipLocation.orEmpty(),
             color = colors.onBackgroundVariant,
             fontSize = 10.5.sp,
         )

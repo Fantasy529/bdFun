@@ -1,6 +1,9 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.cardSurfaceShape
+import com.aritxonly.bdfun.design.CardBoundary
+import com.aritxonly.bdfun.design.rememberMediaCardShape
+import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.teakui.theme.TeakUiStyle
 
@@ -49,11 +52,14 @@ internal fun MinePreviewCard(kind: MinePreviewKind, section: MinePreviewSection,
 
     Column(verticalArrangement = Arrangement.spacedBy(TeakUiStyle.design.itemSpacing(12.dp, 6.dp))) {
         MinePreviewHeader(title, openAll)
+        val shape = rememberCardShape()
         Column(
-            Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(teakContainerShape(22.dp)))
+            Modifier.fillMaxWidth().clip(cardSurfaceShape(shape))
                 .background(MiuixTheme.colorScheme.surfaceContainer).padding(16.dp),
         ) {
-            MinePreviewBody(kind, section, navigation, openAll, prepareQueue, retry)
+            CardBoundary(shape, enabled = !TeakUiStyle.isClassic) {
+                MinePreviewBody(kind, section, navigation, openAll, prepareQueue, retry)
+            }
         }
     }
 }
@@ -116,7 +122,7 @@ internal fun MineFolderCard(cover: String, title: String, count: String, width: 
     Column(modifier.width(width).reuseMediaCardLayer().clickable(interactionSource = null, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AsyncImage(rememberImageRequest(cover), null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(teakContainerShape())
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(rememberMediaCardShape())
                 .background(MiuixTheme.colorScheme.surfaceContainerHigh))
         val inset = Modifier.padding(start = 8.dp, end = 4.dp)
         Text(title, inset, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -144,7 +150,7 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
                 anchor.open(context, video, 12f * context.resources.displayMetrics.density) { navigation.onOpenVideo(video) }
             },
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(teakContainerShape())
+                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(rememberMediaCardShape())
                     .background(MiuixTheme.colorScheme.surfaceContainerHigh)) {
                     AsyncImage(rememberImageRequest(entry.cover), null, contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize())
