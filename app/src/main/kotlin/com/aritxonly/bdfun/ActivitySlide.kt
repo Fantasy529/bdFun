@@ -100,7 +100,7 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
     private var animator: Job? = null
     private var fraction = 0f
     private var closing = false
-    internal val ownsWindowBackground get() = layers != null || closing
+    internal val ownsWindowBackground get() = transparent || closing
     private var gestureStart = 0f
     private var previewing = false
     private var captureId = 0
@@ -109,11 +109,13 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
     private var foreground: Bitmap? = null
 
     fun open() {
+        // 窗口首次分配 Surface 就要支持透明像素。等内容安装完成后再切换底色和可见性。
+        activity.window.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
         root.doOnPreDraw {
-            if (!activity.alive || closing || previewing) return@doOnPreDraw
-            val views = prepare() ?: return@doOnPreDraw
-            fraction = 1f
-            views.render(1f)
+            if (!activity.alive || closing || previewing || layers != null) return@doOnPreDraw
+            val views = prepare() ?: return@doOnPreDraw restoreWindow()
+            fraction = views.openFrom
+            views.render(fraction)
             settle(0f, NavMotion.Default.programmatic) { reset() }
         }
     }
@@ -127,33 +129,50 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
 
     private var background: android.graphics.drawable.Drawable? = null
 
+    private var transparent = false
+
+    private fun revealSource(): Boolean {
+        if (transparent) return true
+        if (activity.secureWindow || origin.owner.get()?.alive != true) return false
+        background = activity.window.decorView.background
+        activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        transparent = activity.setTranslucent(true)
+        if (!transparent) {
+            activity.window.setBackgroundDrawable(background)
+            background = null
+        }
+        return transparent
+    }
+
+    private fun restoreWindow() {
+        if (transparent && activity.alive) {
+            activity.window.setBackgroundDrawable(background)
+            activity.setTranslucent(false)
+        }
+        activity.window.setFormat(android.graphics.PixelFormat.UNKNOWN)
+        transparent = false
+        background = null
+    }
+
     private fun prepare(): SlideLayers? {
         layers?.let { return it }
         if (activity.secureWindow || root.width != origin.width || root.height != origin.height) return null
         val page = root.slidePageOrNull() ?: return null
         val parent = sourceRoot() ?: return null
         val sourcePage = parent.slidePageOrNull() ?: return null
-        // 只在转场期间唤醒下层窗口，避免常驻透明窗口让整条返回栈持续绘制。
-        background = activity.window.decorView.background
-        activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-        if (!activity.setTranslucent(true)) {
-            activity.window.setBackgroundDrawable(background)
-            background = null
-            return null
-        }
-        return SlideLayers(root, page, sourcePage).also { layers = it }
+        if (!revealSource()) return null
+        // 新窗口真正准备好后再交接。先同步撤下旧快照，避免把旧动画的偏移和透明度存为原值。
+        activity.slideTail?.stop()
+        val old = origin.owner.get()?.slideTail
+        val start = old?.progressFor(activity.javaClass, sourcePage) ?: 1f
+        old?.stop()
+        return SlideLayers(root, page, sourcePage, start).also { layers = it }
     }
 
     private fun reset() {
-        layers?.let {
-            it.remove()
-            if (activity.alive) {
-                activity.window.setBackgroundDrawable(background)
-                activity.setTranslucent(false)
-            }
-        }
+        layers?.remove()
         layers = null
-        background = null
+        restoreWindow()
         captureId++
         capturing = false
         afterCapture = null
@@ -250,18 +269,14 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
                 canvas.restore()
             }
         }
+        source.slideTail?.stop()
         val tail = SlideLayers(parent, snapshot, sourcePage)
-        val start = fraction
-        tail.render(start)
-        // 不等底页提交帧。来源页的非交互 Overlay 接着画，系统立即交还窗口焦点。
-        source.lifecycleScope.launch(AndroidUiDispatcher.CurrentThread) {
-            try {
-                animateSlide(start, 1f, motion) { tail.render(it) }
-            } finally {
-                tail.remove()
-                image.recycle()
-            }
+        val owner = ActivitySlideTail(source, activity.javaClass, sourcePage, fraction, tail::render) {
+            tail.remove()
+            image.recycle()
         }
+        source.slideTail = owner
+        owner.start { start, render -> animateSlide(start, 1f, motion, render) }
         finish()
     }
 
@@ -290,6 +305,7 @@ private suspend fun animateSlide(start: Float, end: Float, motion: NavSettleSpec
 /** 同一套几何和压暗分别用于前台预览、来源页接管。 */
 private class SlideLayers(
     private val host: FrameLayout, private val front: View, internal val back: View,
+    val openFrom: Float = 1f,
 ) {
     private val rtl = host.layoutDirection == View.LAYOUT_DIRECTION_RTL
     private val veil = View(host.context).apply {
@@ -333,8 +349,8 @@ private class SlideLayers(
     fun render(progress: Float) {
         val width = if (rtl) -host.width else host.width
         val transform = activitySlideTransform(progress)
-        front.translationX = kotlin.math.round(width * transform.page)
-        back.translationX = width * transform.backdrop
+        front.translationX = frontX + kotlin.math.round(width * transform.page)
+        back.translationX = backX + width * transform.backdrop
         back.alpha = previousAlpha * transform.alpha
         veil.alpha = transform.dim
     }
