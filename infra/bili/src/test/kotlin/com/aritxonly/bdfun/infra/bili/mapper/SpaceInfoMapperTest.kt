@@ -84,6 +84,36 @@ class SpaceInfoMapperTest {
         for (total in listOf(0, -1)) { elec.put("total", total); assertEquals(count, readSpaceCharge(p.appSpace)) }
         elec.remove("list"); assertEquals(0L, readSpaceCharge(p.appSpace)); assertEquals(0L, readSpaceCharge(null))
     }
+    @Test fun ipLocationReadFromAppCardThenWebInfoAndNormalized() {
+        val p = payloads()
+        assertEquals("", map(p).profile.ipLocation)
+        p.appSpace!!.getJSONObject("card").put("ip_location", "IP属地：广东")
+        assertEquals("广东", map(p).profile.ipLocation)
+        p.appSpace!!.put("ip_location", "北京")
+        assertEquals("北京", map(p).profile.ipLocation)
+        val webOnly = SpacePayloadsDto(data("info").put("ip_location", "IP：上海"), null, null, null, null)
+        assertEquals("上海", map(webOnly).profile.ipLocation)
+        assertEquals("广东", normalizeIpLocation("IP属地：广东"))
+        assertEquals("广东", readSpaceIpLocation(JSONObject("{\"card\":{\"ip_location\":\"IP属地：广东\"}}")))
+    }
+    @Test fun ipLocationReadFromSpaceTagLocationTitle() {
+        // App 空间真实字段：card.space_tag 中 type=location 的 title，
+        // real_name 标签不能误读为属地。
+        val p = payloads()
+        val card = p.appSpace!!.getJSONObject("card")
+        card.put("space_tag", JSONArray()
+            .put(JSONObject().put("type", "real_name").put("title", "已实名"))
+            .put(JSONObject().put("type", "location").put("title", "IP属地：四川")))
+        assertEquals("四川", map(p).profile.ipLocation)
+        card.remove("space_tag")
+        card.put("space_tag_bottom", JSONArray()
+            .put(JSONObject().put("type", "location").put("title", "重庆")))
+        assertEquals("重庆", map(p).profile.ipLocation)
+        card.put("space_tag", JSONArray()
+            .put(JSONObject().put("type", "real_name").put("title", "已实名")))
+        card.remove("space_tag_bottom")
+        assertEquals("", map(p).profile.ipLocation)
+    }
     @Test fun syntheticVlistProbePreservesOrderNullFilteringAndRawCountFallback() {
         val items = JSONArray().put(JSONObject().put("id", "first")).put(JSONObject().put("id", "skip"))
             .put(JSONObject().put("id", "first"))
