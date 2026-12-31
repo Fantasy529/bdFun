@@ -43,7 +43,7 @@ internal fun SpaceContractCard(content: SpaceScreenContent, actions: SpaceScreen
     Row(
         modifier = Modifier.fillMaxWidth().clip(teakContainerShape(14.dp))
             .background(colors.surfaceContainer)
-            .clickable { actions.onContract() }
+            .clickable(enabled = !contract.signed && !contract.busy) { actions.onContract() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -69,7 +69,7 @@ internal fun SpaceContractCard(content: SpaceScreenContent, actions: SpaceScreen
     }.trim()
     AlertDialog(
         show = true,
-        onDismissRequest = { actions.onContractClose() },
+        onDismissRequest = { if (!contract.signing) actions.onContractClose() },
         miuixTitle = layer.title.ifBlank { resource.title },
         miuixSummary = summary.ifBlank { resource.subtitle },
         confirmButton = {
@@ -90,7 +90,7 @@ internal fun SpaceContractCard(content: SpaceScreenContent, actions: SpaceScreen
             }
         },
         dismissButton = {
-            TextButton(miuixText = "取消",
+            TextButton(enabled = !contract.signing, miuixText = "取消",
                 onClick = { actions.onContractClose() }) { MiuixText("取消") }
         },
     )

@@ -290,7 +290,7 @@ internal class SpaceStateHolder(
     /** 打开原始粉丝浮层：拉 layer_info，失败返回提示文案。 */
     suspend fun openContract(): String? {
         val current = mutable.value.contract
-        if (!active || current.busy || current.layer != null) return null
+        if (!active || current.busy || current.signed || current.layer != null) return null
         val revision = ++contractRevision
         mutable.update { it.copy(contract = it.contract.copy(busy = true)) }
         try {
@@ -312,9 +312,9 @@ internal class SpaceStateHolder(
         }
     }
 
-    /** 关闭浮层并让进行中的请求作废；已签约标记保留给入口展示。 */
+    /** 关闭只读浮层并作废进行中的查询；签约写请求进行中不允许关闭。 */
     fun closeContract() {
-        if (!active) return
+        if (!active || mutable.value.contract.signing) return
         contractRevision++
         mutable.update { it.copy(contract = SpaceContractState(signed = it.contract.signed)) }
     }

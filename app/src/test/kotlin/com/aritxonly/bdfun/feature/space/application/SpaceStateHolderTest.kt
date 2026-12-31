@@ -271,6 +271,7 @@ class SpaceStateHolderTest {
         val holder = openedContractHolder(source)
         val job = async(start = CoroutineStart.UNDISPATCHED) { holder.signContract() }
         assertTrue(holder.state.value.contract.busy)
+        assertTrue(holder.state.value.contract.signing)
         assertNull(holder.signContract())
         assertEquals(1, source.contractSignCalls)
         gate.complete(Unit)
@@ -278,6 +279,7 @@ class SpaceStateHolderTest {
         assertTrue(holder.state.value.contract.signed)
         assertNull(holder.state.value.contract.layer)
         assertFalse(holder.state.value.contract.busy)
+        assertFalse(holder.state.value.contract.signing)
         assertNull(holder.signContract())
         assertEquals(1, source.contractSignCalls)
     }
@@ -310,22 +312,41 @@ class SpaceStateHolderTest {
         val holder = openedContractHolder(source)
         assertEquals("超时", holder.signContract())
         assertFalse(holder.state.value.contract.busy)
+        assertFalse(holder.state.value.contract.signing)
         assertNotNull(holder.state.value.contract.layer)
         assertFalse(holder.state.value.contract.signed)
     }
 
-    @Test fun closingDuringSignInvalidatesLateSuccess() = runBlocking {
+    @Test fun closingContractWhileSigningKeepsRequestAndDialog() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         val source = Fake().apply { contractSignGate = gate }
         val holder = openedContractHolder(source)
         val job = async(start = CoroutineStart.UNDISPATCHED) { holder.signContract() }
+        assertTrue(holder.state.value.contract.signing)
         holder.closeContract()
-        assertNull(holder.state.value.contract.layer)
-        assertFalse(holder.state.value.contract.busy)
+        assertTrue(holder.state.value.contract.signing)
+        assertTrue(holder.state.value.contract.busy)
+        assertNotNull(holder.state.value.contract.layer)
         gate.complete(Unit)
-        assertNull(job.await())
+        assertEquals("签订契约成功，已成为原始粉丝", job.await())
         assertNull(holder.state.value.contract.layer)
-        assertFalse(holder.state.value.contract.signed)
+        assertTrue(holder.state.value.contract.signed)
+        assertFalse(holder.state.value.contract.busy)
+        assertFalse(holder.state.value.contract.signing)
+    }
+
+    @Test fun alreadySignedContractDoesNotReopenLayer() = runBlocking {
+        val source = Fake().apply {
+            contractLayerResult = Outcome.Success(ContractLayer(isContracted = true))
+        }
+        val holder = SpaceStateHolder(1, source)
+        holder.openContract()
+        holder.closeContract()
+        assertTrue(holder.state.value.contract.signed)
+        assertNull(holder.state.value.contract.layer)
+        assertNull(holder.openContract())
+        assertEquals(1, source.contractLayerCalls)
+        assertNull(holder.state.value.contract.layer)
     }
 
     @Test fun closingPageDropsLateSignResultAndClearsContractState() = runBlocking {
