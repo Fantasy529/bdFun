@@ -107,7 +107,7 @@ fun VideoMetadataSection(
                 VideoMetadataAuthor(content, interaction, actions, appearance, slots)
                 Spacer(Modifier.height(10.dp))
             }
-            VideoMetadataTitle(content)
+            VideoMetadataTitle(content, slots)
             Spacer(Modifier.height(4.dp))
             VideoMetadataStatistics(content, slots)
         }
