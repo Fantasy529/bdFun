@@ -18,11 +18,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item: CommentItem) {
     val colors = MiuixTheme.colorScheme
     Text(
-        text = if (com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.commentRelativeTime) {
-            com.aritxonly.bdfun.core.common.formatRelativeTime(item.ctime)
-        } else {
-            formatDate(item.ctime)
-        },
+        text = com.aritxonly.bdfun.core.common.formatRelativeTime(item.ctime),
         color = colors.onBackgroundVariant,
         fontSize = 11.sp,
     )

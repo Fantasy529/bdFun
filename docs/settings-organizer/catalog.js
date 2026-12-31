@@ -591,6 +591,13 @@ window.SETTINGS_CATALOG = [
             "visible_when": "background_play"
           },
           {
+            "pref_name": "pip_play_pause_action",
+            "type": "switch",
+            "title": "画中画播放/暂停按钮",
+            "subtitle": "在画中画小窗显示播放/暂停按钮",
+            "default": true
+          },
+          {
             "pref_name": "show_disc_after_video",
             "type": "switch",
             "title": "退出视频页后继续播放",
@@ -675,13 +682,6 @@ window.SETTINGS_CATALOG = [
       {
         "title": "评论区",
         "settings": [
-          {
-            "pref_name": "comment_relative_time",
-            "type": "switch",
-            "title": "评论相对时间",
-            "subtitle": "评论时间显示为「x分钟前」，关闭后显示日期",
-            "default": true
-          },
           {
             "pref_name": "comment_ai_block",
             "type": "switch",
