@@ -72,7 +72,10 @@ internal fun MineSubscriptions(section: MineSection, mid: Long, dependencies: Mi
                 else FullBleedRow(16.dp, Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                     items(pages.rows.take(5), key = { it.id }) { entry ->
                         if (anime) MineSeriesRow(entry, true, select, Modifier.width(seriesWidth))
-                        else MineFolderCard(entry.cover, entry.title, entry.note, width) { select(entry) }
+                        else {
+                            val anchor = rememberOneTakeAnchor()
+                            MineFolderCard(entry.cover, entry.title, entry.note, width, anchor.modifier) { select(entry, anchor) }
+                        }
                     }
                 }
             }
@@ -82,13 +85,13 @@ internal fun MineSubscriptions(section: MineSection, mid: Long, dependencies: Mi
 
 @Composable
 internal fun rememberMineSeriesClick(anime: Boolean, dependencies: MineDependencies,
-    openVideo: (VideoItem) -> Unit): (MineSeries) -> Unit {
+    openVideo: (VideoItem) -> Unit): (MineSeries, OneTakeAnchor?) -> Unit {
     val context = LocalContext.current
     val open = rememberBangumiOpener(context)
     val scope = rememberCoroutineScope()
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var busy by remember { mutableStateOf(false) }
-    return { entry ->
+    return { entry, anchor ->
         if (anime) open(entry.id)
         else if (!busy) {
             busy = true
@@ -96,7 +99,10 @@ internal fun rememberMineSeriesClick(anime: Boolean, dependencies: MineDependenc
                 try {
                     val first = dependencies.firstSeasonVideo(entry.id)
                     if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return@launch
-                    if (first != null) openVideo(first)
+                    if (first != null) {
+                        if (anchor != null) anchor.open(context, first, 12f * context.resources.displayMetrics.density) { openVideo(first) }
+                        else openVideo(first)
+                    }
                     else android.widget.Toast.makeText(context, "暂无可播放的视频", android.widget.Toast.LENGTH_SHORT).show()
                 } catch (cancel: CancellationException) {
                     throw cancel
@@ -109,12 +115,12 @@ internal fun rememberMineSeriesClick(anime: Boolean, dependencies: MineDependenc
 }
 
 @Composable
-internal fun MineSeriesRow(series: MineSeries, anime: Boolean, select: (MineSeries) -> Unit, modifier: Modifier = Modifier) {
+internal fun MineSeriesRow(series: MineSeries, anime: Boolean, select: (MineSeries, OneTakeAnchor?) -> Unit, modifier: Modifier = Modifier) {
     val anchor = rememberOneTakeAnchor()
     val cover = rememberCoverClip()
     val context = LocalContext.current
     Row(modifier.then(anchor.modifier).clickable(interactionSource = null, indication = null) {
-        if (anime) anchor.openSeason(context, series.id, cover.radiusPx()) { select(series) } else select(series)
+        if (anime) anchor.openSeason(context, series.id, cover.radiusPx()) { select(series, null) } else select(series, anchor)
     }) {
         Box(Modifier.width(if (anime) BangumiRowCoverWidth else 142.dp).aspectRatio(if (anime) .75f else 16f / 9f)
             .then(cover.modifier).background(MiuixTheme.colorScheme.surfaceContainerHigh)) {
