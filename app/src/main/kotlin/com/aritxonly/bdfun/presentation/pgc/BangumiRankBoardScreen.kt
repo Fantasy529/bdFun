@@ -119,7 +119,7 @@ private fun RankBoardRow(entry: com.aritxonly.bdfun.core.model.pgc.BangumiRankEn
             .reuseMediaCardLayer()
             .clip(FeedCardShape)
             .background(colors.surfaceContainer)
-            .clickable { anchor.openSeason(context, entry.seasonId, onClick) }
+            .clickable { anchor.openSeason(context, entry.seasonId, fallback = onClick) }
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
