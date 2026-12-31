@@ -32,6 +32,7 @@ class PrivateChatLaunchRegression : Instrumentation() {
     override fun onStart() {
         if (suite == "return-tail") { verifyReturnTail(!material.startsWith("ordinary"), playbackBvid, material.endsWith("-timing")); return }
         if (suite == "home-segment") { AdaptiveShellRegression(this, "device").verifyPhoneHomeSegment(); return }
+        if (suite == "search-clear") { verifySearchClear(); return }
         if (suite == "library-slide") { verifyLibrarySlide(); return }
         if (suite == "origin-switch") { AdaptiveShellRegression(this, "device").verifyOriginSwitch(); return }
         if (suite == "origin-chrome-press") { AdaptiveShellRegression(this, "device").verifyOriginChromePress(); return }
