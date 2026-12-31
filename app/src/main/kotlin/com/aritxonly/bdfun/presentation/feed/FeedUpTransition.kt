@@ -162,8 +162,7 @@ internal class FeedUpPullController(
  * UP 页的进出状态：点头像 → 上移开新页；点「全部动态」/返回键 → 原路退回。
  *
  * 之所以把底层列表冻结一份：`filterTo` 会立刻把 `state.items` 换成目标 UP 的内容，
- * 直接复用会出现「卡片先消失、空白再上移」的闪帧；滚动位置同理（`enterUp` 会把
- * `state.listState` 归零，退让层要停在用户原来看到的位置）。
+ * 分类列表在前后台始终使用同一份网格状态，回到分类时不换列表、不重置位置。
  */
 @Composable
 internal fun rememberFeedUpTransition(
@@ -223,7 +222,7 @@ private fun rememberFeedUpControl(
     var entryMid by remember(state) { mutableStateOf(state.filterMid) }
     var entrySequence by remember(state) { mutableIntStateOf(0) }
     var underlayItems by remember { mutableStateOf(state.items) }
-    val underlayList = remember(state) { LazyStaggeredGridState() }
+    val underlayList = state.categoryList
     LaunchedEffect(state.items, upFocus) {
         if (!upFocus) underlayItems = state.items
     }
@@ -232,8 +231,6 @@ private fun rememberFeedUpControl(
         { mid ->
             scope.launch {
                 underlayItems = state.items
-                underlayList.requestScrollToItem(state.listState.firstVisibleItemIndex, state.listState.firstVisibleItemScrollOffset)
-                state.listState.requestScrollToItem(0)
                 entryMid = mid
                 entrySequence++
                 state.filterTo(mid)
@@ -319,26 +316,21 @@ internal fun FeedUpLayers(
                 .blockTouches(up.upFocus)
                 .teakSearchUnderlay(up.progress, alpha = underlayAlpha),
         ) {
-            val content: @Composable () -> Unit = {
+            // 进度归零后仅切换数据，保留刷新容器和卡片节点，避免重新加载封面闪一帧。
+            com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
+                isRefreshing = !up.upFocus && showRefresh.value && state.refreshing,
+                onRefresh = {
+                    if (!up.upFocus) scope.launch {
+                        showRefresh.value = true
+                        try { state.refresh(loggedIn) } finally { showRefresh.value = false }
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = statusTop + FeedTopBarHeight),
+            ) {
                 FeedContent(state, statusTop, actions, underlayMedia, up.cardRing, up.enterUp, up.exitUp,
                     items = if (up.upFocus) up.underlayItems else state.items,
-                    listState = if (up.upFocus) up.underlayList else state.listState)
-            }
-            if (up.upFocus) {
-                content()
-            } else {
-                com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
-                    isRefreshing = showRefresh.value && state.refreshing,
-                    onRefresh = {
-                        scope.launch {
-                            showRefresh.value = true
-                            try { state.refresh(loggedIn) } finally { showRefresh.value = false }
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = statusTop + FeedTopBarHeight),
-                    content = content,
-                )
+                    listState = up.underlayList)
             }
         }
     }
