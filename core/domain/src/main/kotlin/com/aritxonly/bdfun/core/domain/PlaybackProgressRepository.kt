@@ -12,11 +12,11 @@ interface PlaybackProgressRepository {
 enum class ProgressSaveDecision { Skip, Clear, Write }
 
 /**
- * 续播时视为「已看到结尾」的剩余时长阈值：时长的 5%，下限 5 秒、上限 60 秒。
+ * 续播时视为「已看到结尾」的剩余时长阈值：时长的 5%，下限 5 秒、上限 30 秒。
  * 剩余不足阈值时从头播放，避免点进视频只剩几秒，开了自动连播还会立刻跳到下一个。
  */
 fun resumeRestartThresholdMs(durationMs: Long): Long =
-    (durationMs / 20).coerceAtLeast(5_000L).coerceAtMost(60_000L)
+    (durationMs / 20).coerceAtLeast(5_000L).coerceAtMost(30_000L)
 
 /** 续播位置归一化：未知时长原样保留；剩余不足阈值或超出时长时返回 0（从头播放）。 */
 fun normalizeResumePositionMs(positionMs: Long, durationMs: Long): Long {
