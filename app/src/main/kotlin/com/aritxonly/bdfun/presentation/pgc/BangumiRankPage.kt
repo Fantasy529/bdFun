@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.presentation.pgc
 
+import com.aritxonly.bdfun.ui.openSeason
+
 import com.aritxonly.bdfun.ui.VideoBadgeInset
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
@@ -193,14 +195,17 @@ private fun RankCardRow(entries: List<BangumiRankEntry>, onOpenSeason: (Long) ->
 
 @Composable
 private fun RankCard(entry: BangumiRankEntry, width: Dp, onClick: () -> Unit) {
+    val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val colors = MiuixTheme.colorScheme
     Column(
         modifier = Modifier
             .width(width)
+            .then(anchor.modifier)
             .reuseMediaCardLayer()
             .clip(FeedCardShape)
             .background(colors.surfaceContainer)
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
+            .clickable(interactionSource = null, indication = null, onClick = { anchor.openSeason(context, entry.seasonId, onClick) }),
     ) {
         Box(
             modifier = Modifier
