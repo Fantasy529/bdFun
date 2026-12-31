@@ -142,7 +142,7 @@ internal fun PortraitRail(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         RailAction(info.likeCount, actions?.onLike ?: {}) {
             ResourceGlyph(appearance.icons.likeFilled,
-                if (info.liked) accent else Color.White, size = 30.dp)
+                if (info.liked) accent else Color.White, size = 31.dp)
         }
         RailAction(info.replyCount, { if (actions != null) mode?.detailTab = 1 }) {
             AppGlyph(filledReplyIcon(), Color.White, size = 30.dp, contentDescription = "评论")
