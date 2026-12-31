@@ -40,6 +40,9 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
                             title = o.optString("title"),
                             videoTimeMs = o.optLong("videoTimeMs"),
                             sentAt = o.optLong("sentAt"),
+                            rpid = o.optLong("rpid"),
+                            root = o.optLong("root"),
+                            parent = o.optLong("parent"),
                         ),
                     )
                 }
@@ -60,6 +63,9 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
         bvid: String,
         title: String,
         videoTimeMs: Long,
+        rpid: Long,
+        root: Long,
+        parent: Long,
     ) {
         if (text.isBlank()) return
         val now = System.currentTimeMillis()
@@ -72,6 +78,9 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
                 title = title,
                 videoTimeMs = videoTimeMs,
                 sentAt = now,
+                rpid = rpid,
+                root = root,
+                parent = parent,
             ),
         )
     }
@@ -92,6 +101,9 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
                     put("title", item.title)
                     put("videoTimeMs", item.videoTimeMs)
                     put("sentAt", item.sentAt)
+                    put("rpid", item.rpid)
+                    put("root", item.root)
+                    put("parent", item.parent)
                 },
             )
         }

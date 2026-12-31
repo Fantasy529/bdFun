@@ -79,7 +79,12 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime, sectionIndex: Int, 
                 ?: return@sender false
             currentCoroutineContext().ensureActive()
             if (!runtime.actions.isActive) return@sender false
-            page.dependencies.sentHistory.record("comment", text, request.bvid, request.title)
+            page.dependencies.sentHistory.record(
+                "comment", text, request.bvid, request.title,
+                rpid = if (request.commentType == 1) result else 0L,
+                root = if (request.commentType == 1) root else 0L,
+                parent = if (request.commentType == 1) parent else 0L,
+            )
             val local = runtime.localComment(message, result, root, parent, mentions, pictures)
             if (root <= 0L) {
                 runtime.list.prependLocal(local)
@@ -135,7 +140,15 @@ private fun CommentFocusEffect(runtime: CommentPageRuntime, sectionIndex: Int) {
                 }
                 return@LaunchedEffect
             }
-            if (state.end || state.error != null || state.page !in 1..4) return@LaunchedEffect
+            if (state.end || state.error != null || state.page !in 1..4) {
+                // 热评前几页里没有（自己刚发的评论通常不在热评里）：打开这条评论的详情面板定位，
+                // 面板也打不开说明评论已删除/被折叠/加载失败，给出明确提示而不是静默停在评论区顶部。
+                ui.consumedFocusKey = key
+                if (!runtime.openMessageThread(root, target)) {
+                    runtime.context.showToast("未找到该评论，可能已被删除或折叠")
+                }
+                return@LaunchedEffect
+            }
             runtime.list.loadMore()
         }
     }

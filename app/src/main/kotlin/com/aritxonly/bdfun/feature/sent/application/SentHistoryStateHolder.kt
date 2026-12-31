@@ -38,7 +38,11 @@ internal class SentHistoryStateHolder(records: List<SentRecord>) {
         duration = 0,
         pubdate = 0,
         extras = VideoItemExtras(
-            startPosition = com.aritxonly.bdfun.core.model.video.VideoStartPosition(ms = record.videoTimeMs),
+            startPosition = com.aritxonly.bdfun.core.model.video.VideoStartPosition(
+                ms = record.videoTimeMs,
+                commentRootRpid = record.commentRootRpid,
+                commentTargetRpid = record.commentTargetRpid,
+            ),
         ),
     )
 }

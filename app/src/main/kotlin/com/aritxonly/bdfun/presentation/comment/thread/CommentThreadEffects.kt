@@ -49,9 +49,13 @@ internal fun CommentThreadEffects(
         } else if (!end && !loading) {
             navigation.onLoadMore()
         } else if (end && !loading) {
-            // 目标回复确实不在列表里（已删除/被折叠）：至少闪一下它所在的根评论楼。
+            // 目标回复确实不在列表里（已删除/被折叠）：闪一下根评论楼并给出提示；
+            // focus 就是根评论本身时面板顶部已经是它，只闪不提示。
             runtime.transient.consumedFocusRpid = focusRpid
             runtime.flash(comment.rpid)
+            if (focusRpid != comment.rpid) {
+                runtime.context.showToast("未找到该评论，可能已被删除或折叠")
+            }
         }
     }
 
