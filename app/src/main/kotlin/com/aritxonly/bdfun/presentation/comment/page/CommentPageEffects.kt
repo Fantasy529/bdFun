@@ -78,7 +78,11 @@ private fun CommentSenderEffect(
                 ?: return@sender false
             currentCoroutineContext().ensureActive()
             if (!runtime.actions.isActive) return@sender false
-            page.dependencies.sentHistory.record("comment", text, request.bvid, request.title)
+            page.dependencies.sentHistory.record(
+                "comment", text, request.bvid, request.title,
+                rpid = if (request.commentType == 1) result else 0L,
+                root = if (request.commentType == 1) root else 0L,
+            )
             val local = runtime.localComment(message, result, root, parent, mentions, pictures)
             if (root <= 0L) {
                 runtime.list.prependLocal(local)
@@ -118,12 +122,23 @@ private fun CommentFocusEffect(
         currentDetailScroll?.activateComments()
         val nested = target > 0L && target != root
         // 楼中楼接口自带根评论，热评列表没有这层楼也能打开，且不重复拉取第一页。
-        if (nested && runtime.openMessageThread(root, target)) {
-            ui.consumedFocusKey = key
-            return@LaunchedEffect
+        if (nested) {
+            when (runtime.openMessageThread(root, target)) {
+                MessageThreadOpenResult.Opened -> {
+                    ui.consumedFocusKey = key
+                    return@LaunchedEffect
+                }
+                MessageThreadOpenResult.AlreadyOpen,
+                MessageThreadOpenResult.Inactive,
+                MessageThreadOpenResult.Superseded -> return@LaunchedEffect
+                MessageThreadOpenResult.NotFound,
+                MessageThreadOpenResult.Failed -> Unit
+            }
         }
         // 旧响应缺少根评论时保留列表回退。不要让分页更新取消正在执行的定位。
         while (isActive && !ui.replySheetVisible) {
+            currentCoroutineContext().ensureActive()
+            if (!runtime.actions.isActive) return@LaunchedEffect
             val state = runtime.list.state.first { !it.loading && !it.loadingMore }
             if (ui.replySheetVisible) return@LaunchedEffect
             val index = state.items.indexOfFirst { it.rpid == root }
@@ -140,7 +155,30 @@ private fun CommentFocusEffect(
                 }
                 return@LaunchedEffect
             }
-            if (state.end || state.error != null || state.page !in 1..4) return@LaunchedEffect
+            if (state.end || state.error != null || state.page !in 1..4) {
+                // 热评前几页里没有（自己刚发的评论通常不在热评里）：打开这条评论的详情面板定位。
+                when (runtime.openMessageThread(root, target)) {
+                    MessageThreadOpenResult.Opened -> {
+                        ui.consumedFocusKey = key
+                        return@LaunchedEffect
+                    }
+                    MessageThreadOpenResult.NotFound -> {
+                        ui.consumedFocusKey = key
+                        runtime.context.showToast("未找到该评论，可能已被删除、折叠或屏蔽")
+                        return@LaunchedEffect
+                    }
+                    MessageThreadOpenResult.Failed -> {
+                        runtime.context.showToast("评论加载失败，请稍后重试")
+                        // 瞬时失败不消费焦点；等用户刷新评论后继续定位。
+                        runtime.list.state.first { it.loading }
+                        runtime.list.state.first { !it.loading && !it.loadingMore }
+                    }
+                    MessageThreadOpenResult.AlreadyOpen,
+                    MessageThreadOpenResult.Inactive,
+                    MessageThreadOpenResult.Superseded -> return@LaunchedEffect
+                }
+                continue
+            }
             runtime.list.loadMore()
         }
     }
