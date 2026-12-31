@@ -31,7 +31,7 @@ class SentHistoryStateHolderTest {
     @Test fun commentRecordCarriesAnchorAndDanmakuDoesNot() {
         val holder = SentHistoryStateHolder(emptyList())
         val top = record(1, "comment").copy(rpid = 111L)
-        val nested = record(2, "comment").copy(rpid = 222L, root = 111L, parent = 111L)
+        val nested = record(2, "comment").copy(rpid = 222L, root = 111L)
         val danmaku = record(3, "danmaku").copy(rpid = 333L)
         val legacy = record(4, "comment")
         assertEquals(111L, holder.videoFor(top)!!.extras.commentRootRpid)

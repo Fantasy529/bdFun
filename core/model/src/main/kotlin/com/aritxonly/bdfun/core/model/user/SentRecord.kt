@@ -15,8 +15,6 @@ data class SentRecord(
     val rpid: Long = 0L,
     /** 楼中楼回复所属根评论 rpid；一级评论为 0。 */
     val root: Long = 0L,
-    /** 回复对象 rpid；一级评论为 0。 */
-    val parent: Long = 0L,
 ) {
     /** 跳转定位用的根评论：楼中楼用 root，一级评论用自身 rpid。 */
     val commentRootRpid: Long get() = if (kind == "comment") root.takeIf { it > 0L } ?: rpid else 0L

@@ -6,7 +6,7 @@ import com.aritxonly.bdfun.core.model.user.SentRecord
 interface SentHistoryRepository {
     fun all(): List<SentRecord>
     fun record(kind: String, text: String, bvid: String, title: String, videoTimeMs: Long = 0L,
-               rpid: Long = 0L, root: Long = 0L, parent: Long = 0L)
+               rpid: Long = 0L, root: Long = 0L)
     fun add(record: SentRecord)
     fun clear()
 }

@@ -26,28 +26,7 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
     override fun all(): List<SentRecord> {
         cache?.let { return it }
         val raw = prefs.getString(KEY_RECORDS, null)
-        val parsed = if (raw == null) emptyList() else runCatching {
-            val array = JSONArray(raw)
-            buildList {
-                for (i in 0 until array.length()) {
-                    val o = array.optJSONObject(i) ?: continue
-                    add(
-                        SentRecord(
-                            id = o.optLong("id"),
-                            kind = o.optString("kind", "comment"),
-                            text = o.optString("text"),
-                            bvid = o.optString("bvid"),
-                            title = o.optString("title"),
-                            videoTimeMs = o.optLong("videoTimeMs"),
-                            sentAt = o.optLong("sentAt"),
-                            rpid = o.optLong("rpid"),
-                            root = o.optLong("root"),
-                            parent = o.optLong("parent"),
-                        ),
-                    )
-                }
-            }
-        }.getOrDefault(emptyList())
+        val parsed = decodeSentHistory(raw)
         cache = parsed
         return parsed
     }
@@ -65,7 +44,6 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
         videoTimeMs: Long,
         rpid: Long,
         root: Long,
-        parent: Long,
     ) {
         if (text.isBlank()) return
         val now = System.currentTimeMillis()
@@ -80,7 +58,6 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
                 sentAt = now,
                 rpid = rpid,
                 root = root,
-                parent = parent,
             ),
         )
     }
@@ -90,24 +67,7 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
         val next = mergeSentRecord(all(), record, MAX_RECORDS)
         cache = next
         recordState.publish(next)
-        val array = JSONArray()
-        next.forEach { item ->
-            array.put(
-                JSONObject().apply {
-                    put("id", item.id)
-                    put("kind", item.kind)
-                    put("text", item.text)
-                    put("bvid", item.bvid)
-                    put("title", item.title)
-                    put("videoTimeMs", item.videoTimeMs)
-                    put("sentAt", item.sentAt)
-                    put("rpid", item.rpid)
-                    put("root", item.root)
-                    put("parent", item.parent)
-                },
-            )
-        }
-        prefs.edit().putString(KEY_RECORDS, array.toString()).apply()
+        prefs.edit().putString(KEY_RECORDS, encodeSentHistory(next)).apply()
     }
 
     @Synchronized
@@ -121,6 +81,51 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
         private const val KEY_RECORDS = "records"
         private const val MAX_RECORDS = 500
     }
+}
+
+internal fun decodeSentHistory(raw: String?): List<SentRecord> {
+    if (raw == null) return emptyList()
+    return runCatching {
+        val array = JSONArray(raw)
+        buildList {
+            for (i in 0 until array.length()) {
+                val o = array.optJSONObject(i) ?: continue
+                add(
+                    SentRecord(
+                        id = o.optLong("id"),
+                        kind = o.optString("kind", "comment"),
+                        text = o.optString("text"),
+                        bvid = o.optString("bvid"),
+                        title = o.optString("title"),
+                        videoTimeMs = o.optLong("videoTimeMs"),
+                        sentAt = o.optLong("sentAt"),
+                        rpid = o.optLong("rpid"),
+                        root = o.optLong("root"),
+                    ),
+                )
+            }
+        }
+    }.getOrDefault(emptyList())
+}
+
+internal fun encodeSentHistory(records: List<SentRecord>): String {
+    val array = JSONArray()
+    records.forEach { item ->
+        array.put(
+            JSONObject().apply {
+                put("id", item.id)
+                put("kind", item.kind)
+                put("text", item.text)
+                put("bvid", item.bvid)
+                put("title", item.title)
+                put("videoTimeMs", item.videoTimeMs)
+                put("sentAt", item.sentAt)
+                put("rpid", item.rpid)
+                put("root", item.root)
+            },
+        )
+    }
+    return array.toString()
 }
 
 internal fun mergeSentRecord(records: List<SentRecord>, record: SentRecord, limit: Int): List<SentRecord> =

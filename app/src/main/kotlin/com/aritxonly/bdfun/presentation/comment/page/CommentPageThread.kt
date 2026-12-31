@@ -43,6 +43,7 @@ internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentS
                 end = state.end || (ui.replySheetFocusRpid > 0L && state.error != null),
                 commentOid = request.commentOid, commentType = request.commentType,
                 bvid = request.bvid, videoTitle = request.title, sortHot = state.query.sortHot,
+                loadFailed = state.error != null,
             ),
             viewport = CommentThreadViewport(
                 focusRpid = ui.replySheetFocusRpid,
