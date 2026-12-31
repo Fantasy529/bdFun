@@ -136,8 +136,6 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
 )
 
 private fun otherBindings(repository: SettingsRepository) = mapOf(
-    "portrait_clear_screen" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.portraitClearScreenEnabled) },
-        { repository.playback.portraitClearScreenEnabled = (it as SettingValue.Flag).value }),
     "show_video_music" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showVideoMusic) },
         { repository.playback.showVideoMusic = (it as SettingValue.Flag).value }),
 
