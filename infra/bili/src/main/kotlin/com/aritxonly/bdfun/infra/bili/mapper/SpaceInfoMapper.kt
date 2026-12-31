@@ -137,31 +137,21 @@ internal fun spaceCollectionBanner(images: JSONObject?): String {
 }
 
 /**
- * 主页 IP 属地在带 access_key 的 App 空间响应里，真实位置是
- * `card.space_tag`（及 `space_tag_bottom`）数组中 type=location 的 title，
- * 并不存在 card.ip_location 字段，
- * 只读 ip_location 会恒为空。旧字段保留作兼容兜底，拿不到就为空、页面不占位。
+ * 主页 IP 属地只读 space() 已经请求到的两份响应，不额外发网络请求：
+ * `acc/info` 的 `ip_location` 优先，其次 App 空间 `card.space_tag` 中
+ * type=location 的 title，最后 `card.ip_location`。字段顺序与 BiliPai 一致；
+ * 游客响应可能不含属地，此时返回空串，由页面决定不占位。
  */
 internal fun readSpaceProfileIpLocation(appSpace: JSONObject?, info: JSONObject): String {
     val card = appSpace?.optJSONObject("card")
-    val raw = readSpaceTagLocation(card)
-        .ifBlank { appSpace?.s("ip_location").orEmpty() }
+    val raw = info.s("ip_location")
+        .ifBlank { readSpaceTagLocation(card) }
         .ifBlank { card?.s("ip_location").orEmpty() }
-        .ifBlank { info.s("ip_location") }
-        .ifBlank { info.optJSONObject("card")?.s("ip_location").orEmpty() }
     return normalizeIpLocation(raw)
 }
 
 private fun readSpaceTagLocation(card: JSONObject?): String {
-    if (card == null) return ""
-    for (key in listOf("space_tag", "space_tag_bottom")) {
-        for (tag in card.optJSONArray(key).objects()) {
-            if (tag.s("type") == "location") {
-                // 官方 BiliHeaderTag 的文案字段名为 text，JSON 侧为 title，双读兼容。
-                tag.s("title").ifBlank { tag.s("text") }
-                    .takeIf { it.isNotBlank() }?.let { return it }
-            }
-        }
-    }
-    return ""
+    val tag = card?.optJSONArray("space_tag").objects()
+        .firstOrNull { it.s("type") == "location" } ?: return ""
+    return tag.s("title")
 }

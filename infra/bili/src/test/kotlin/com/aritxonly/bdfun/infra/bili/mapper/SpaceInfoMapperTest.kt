@@ -20,6 +20,10 @@ class SpaceInfoMapperTest {
         .getResourceAsStream("json/space-$label-2283296.json")!!.bufferedReader().use {
             val root = JSONObject(it.readText()); assertEquals(0, root.getInt("code")); root.getJSONObject("data")
         }
+    private fun dataFile(name: String): JSONObject = javaClass.classLoader!!
+        .getResourceAsStream("json/$name")!!.bufferedReader().use {
+            val root = JSONObject(it.readText()); assertEquals(0, root.getInt("code")); root.getJSONObject("data")
+        }
     private fun payloads() = SpacePayloadsDto(data("info"), data("stat"), null, data("nav"), data("app"))
     private fun map(payloads: SpacePayloadsDto, likes: Long = 0) = mapSpaceInfo(payloads, likes) { error("no web vlist fixture") }
 
@@ -84,34 +88,36 @@ class SpaceInfoMapperTest {
         for (total in listOf(0, -1)) { elec.put("total", total); assertEquals(count, readSpaceCharge(p.appSpace)) }
         elec.remove("list"); assertEquals(0L, readSpaceCharge(p.appSpace)); assertEquals(0L, readSpaceCharge(null))
     }
-    @Test fun ipLocationReadFromAppCardThenWebInfoAndNormalized() {
+    @Test fun ipLocationUsesFetchedInfoThenAppCardTagThenCardField() {
         val p = payloads()
         assertEquals("", map(p).profile.ipLocation)
-        p.appSpace!!.getJSONObject("card").put("ip_location", "IP属地：广东")
-        assertEquals("广东", map(p).profile.ipLocation)
-        p.appSpace!!.put("ip_location", "北京")
-        assertEquals("北京", map(p).profile.ipLocation)
-        val webOnly = SpacePayloadsDto(data("info").put("ip_location", "IP：上海"), null, null, null, null)
-        assertEquals("上海", map(webOnly).profile.ipLocation)
-        assertEquals("广东", normalizeIpLocation("IP属地：广东"))
-        assertEquals("广东", readSpaceIpLocation(JSONObject("{\"card\":{\"ip_location\":\"IP属地：广东\"}}")))
-    }
-    @Test fun ipLocationReadFromSpaceTagLocationTitle() {
-        // App 空间真实字段：card.space_tag 中 type=location 的 title，
-        // real_name 标签不能误读为属地。
-        val p = payloads()
+        val info = p.info.put("ip_location", "IP：上海")
         val card = p.appSpace!!.getJSONObject("card")
+        card.put("ip_location", "IP属地：广东")
+        // 与 BiliPai 一致：acc/info 的 ip_location 优先，其次是 App 聚合的 location 标签。
+        assertEquals("上海", map(p).profile.ipLocation)
+        info.remove("ip_location")
         card.put("space_tag", JSONArray()
             .put(JSONObject().put("type", "real_name").put("title", "已实名"))
             .put(JSONObject().put("type", "location").put("title", "IP属地：四川")))
         assertEquals("四川", map(p).profile.ipLocation)
-        card.remove("space_tag")
-        card.put("space_tag_bottom", JSONArray()
-            .put(JSONObject().put("type", "location").put("title", "重庆")))
-        assertEquals("重庆", map(p).profile.ipLocation)
         card.put("space_tag", JSONArray()
             .put(JSONObject().put("type", "real_name").put("title", "已实名")))
-        card.remove("space_tag_bottom")
+        assertEquals("广东", map(p).profile.ipLocation)
+        assertEquals("广东", normalizeIpLocation("IP属地：广东"))
+        // acc/info 只读 data.ip_location，不额外猜测 card 包装；聚合字段也不读不存在的 data.ip_location。
+        assertEquals("", readSpaceIpLocation(JSONObject("{\"card\":{\"ip_location\":\"广东\"}}")))
+        p.appSpace.put("ip_location", "北京")
+        card.remove("ip_location")
+        assertEquals("", map(p).profile.ipLocation)
+    }
+    @Test fun realAnonymousSpaceTagSampleKeepsNonLocationTagsWithoutIp() {
+        // 真实匿名响应：space_tag 中可以是 school 标签，不能误当成属地。
+        val app = dataFile("space-app-208259-anonymous.json")
+        val tag = app.getJSONObject("card").getJSONArray("space_tag").getJSONObject(0)
+        assertEquals("school", tag.get("type"))
+        assertEquals("", app.optString("ip_location"))
+        val p = SpacePayloadsDto(data("info"), null, null, null, app)
         assertEquals("", map(p).profile.ipLocation)
     }
     @Test fun syntheticVlistProbePreservesOrderNullFilteringAndRawCountFallback() {
