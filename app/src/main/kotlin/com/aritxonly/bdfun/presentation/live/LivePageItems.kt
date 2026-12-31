@@ -1,9 +1,8 @@
 package com.aritxonly.bdfun.presentation.live
 
 import com.aritxonly.bdfun.ui.openRoom
-import com.aritxonly.bdfun.ui.rememberCardRadiusPx
-
-import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
+import com.aritxonly.bdfun.design.rememberRoundedContentCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +72,7 @@ internal fun LazyGridScope.liveFollowSection(state: LivePageStateHolder, onOpenR
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(rememberCardShape())
+                    .clip(rememberRoundedContentCardShape())
                     .background(MiuixTheme.colorScheme.surfaceContainer),
             ) {
                 LazyRow(

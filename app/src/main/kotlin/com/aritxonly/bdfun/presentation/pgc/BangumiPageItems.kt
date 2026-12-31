@@ -41,7 +41,7 @@ import com.aritxonly.bdfun.presentation.common.FullBleedRow
 import com.aritxonly.bdfun.presentation.common.discover.DiscoverErrorState
 import com.aritxonly.bdfun.presentation.common.discover.DiscoverSectionTitle
 import com.aritxonly.bdfun.ui.FeedCardShape
-import com.aritxonly.bdfun.ui.rememberCardRadiusPx
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
 import com.aritxonly.bdfun.ui.TeakLoading
 import com.aritxonly.bdfun.ui.rememberImageRequest
 import kotlinx.coroutines.launch

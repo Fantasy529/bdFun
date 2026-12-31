@@ -27,6 +27,17 @@ private val parentLevels = CardLevel.entries.map { LocalParentCardLevel provides
 private val noParent = LocalParentCardLevel provides null
 private val defaultShapes = CardLevel.entries.map { AdaptiveCardShape(BdFunContainerRadius, it) }
 
+private val twoColumnRadius = 18.dp
+private val twoColumnShape = AdaptiveCardShape(twoColumnRadius, CardLevel.Outer)
+
+/** 首页双列小卡只收紧外轮廓，主题本来更小时仍保留主题值。 */
+@Composable
+fun rememberTwoColumnHomeCardShape(): AdaptiveCardShape {
+    val base = teakContainerRadius(BdFunContainerRadius)
+    if (base >= twoColumnRadius) return twoColumnShape
+    return remember(base) { AdaptiveCardShape(base, CardLevel.Outer) }
+}
+
 /** 仅在有独立子卡的内容槽使用。直角外层和独立窗口可用 enabled=false 隔断继承。 */
 @Composable
 fun CardBoundary(shape: AdaptiveCardShape, enabled: Boolean = true, content: @Composable () -> Unit) {

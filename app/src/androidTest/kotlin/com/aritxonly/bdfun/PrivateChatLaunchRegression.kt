@@ -30,9 +30,11 @@ class PrivateChatLaunchRegression : Instrumentation() {
     }
 
     override fun onStart() {
+        if (suite == "feed-detail-panes") { verifyFeedDetailPanes(); return }
         if (suite == "auto-card-radius") { verifyAutoCardRadius(); return }
         if (suite == "return-tail") {
             val cardMode = when (material) {
+                "home-radius-timing" -> ReturnCard.HomeTwoColumn
                 "auto-radius-timing" -> ReturnCard.Automatic
                 "explicit-radius-timing" -> ReturnCard.Explicit
                 else -> ReturnCard.Square

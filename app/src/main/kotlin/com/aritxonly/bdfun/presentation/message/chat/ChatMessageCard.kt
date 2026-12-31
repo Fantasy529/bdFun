@@ -2,7 +2,7 @@ package com.aritxonly.bdfun
 
 import androidx.compose.ui.draw.clip
 import com.aritxonly.bdfun.design.CardBoundary
-import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.design.rememberRoundedContentCardShape
 import com.aritxonly.bdfun.openInAppWebPage
 
 import android.content.Intent
@@ -25,7 +25,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun ChatMessageCardContent(card: ChatMessageCard) {
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
-    val shape = rememberCardShape()
+    val shape = rememberRoundedContentCardShape()
     Column(Modifier.widthIn(max = 272.dp).clip(shape)
         .background(colors.surfaceContainerHigh).clickable(enabled = card.url.isNotBlank()) { openChatCard(context, card.url) }.padding(12.dp)) {
         if (card.image.isNotBlank()) AsyncImage(rememberImageRequest(card.image), "消息图片", modifier = Modifier.fillMaxWidth())

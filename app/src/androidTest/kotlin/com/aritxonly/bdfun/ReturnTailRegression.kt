@@ -23,9 +23,11 @@ import androidx.compose.ui.draw.clip
 import com.aritxonly.bdfun.design.CardBoundary
 import com.aritxonly.bdfun.design.CardLevel
 import com.aritxonly.bdfun.design.rememberCardShape
-import com.aritxonly.bdfun.ui.rememberCardRadiusPx
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.feature.home.presentation.HomeCardLayout
+import com.aritxonly.bdfun.ui.homeFeedCardShape
 import com.aritxonly.bdfun.ui.OneTakeAnchor
 import com.aritxonly.bdfun.ui.rememberOneTakeAnchor
 
@@ -45,7 +47,7 @@ private fun VideoActivity.previewForTest(progress: Float) {
     }
 }
 
-internal enum class ReturnCard { Square, Explicit, Automatic }
+internal enum class ReturnCard(val radiusDp: Float) { Square(0f), Explicit(17.5f), Automatic(17.5f), HomeTwoColumn(18f) }
 
 /** 红色为截图，蓝色为真实卡片，右边的绿色条与列表同步移动。 */
 internal fun Instrumentation.verifyReturnTail(
@@ -75,8 +77,10 @@ internal fun Instrumentation.verifyReturnTail(
                                 val card = anchor.modifier.weight(3f).fillMaxHeight()
                                 when (cardMode) {
                                     ReturnCard.Square -> Box(card.background(tint.value))
-                                    ReturnCard.Explicit -> {
-                                        val shape = rememberCardShape(CardLevel.Inner)
+                                    ReturnCard.Explicit, ReturnCard.HomeTwoColumn -> {
+                                        val shape = if (cardMode == ReturnCard.HomeTwoColumn) {
+                                            homeFeedCardShape(HomeCardLayout.TwoColumn)
+                                        } else rememberCardShape(CardLevel.Inner)
                                         radiusPx = rememberCardRadiusPx(anchor, shape)
                                         Box(card.clip(shape).background(tint.value))
                                     }
@@ -107,7 +111,7 @@ internal fun Instrumentation.verifyReturnTail(
                     play = 0L, danmaku = 0L, duration = 0, pubdate = 0L,
                 )
                 val radius = radiusPx()
-                if (cardMode != ReturnCard.Square) check(kotlin.math.abs(radius / source.resources.displayMetrics.density - 17.5f) < .01f)
+                check(kotlin.math.abs(radius / source.resources.displayMetrics.density - cardMode.radiusDp) < .01f)
                 anchor.open(source, snapshot, radius, android.graphics.Color.WHITE) {
                     error("未走一镜到底入口")
                 }

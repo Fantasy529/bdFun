@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun
 
 import com.aritxonly.bdfun.design.rememberMediaCardShape
-import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.design.rememberRoundedContentCardShape
 import com.aritxonly.bdfun.ui.rememberImageRequest
 
 import androidx.compose.foundation.background
@@ -94,7 +94,7 @@ internal fun SpaceShopCard(
     Column(
         modifier = modifier
             .reuseMediaCardLayer()
-            .clip(rememberCardShape())
+            .clip(rememberRoundedContentCardShape())
             .background(colors.surfaceContainer)
             .clickable(interactionSource = null, indication = null, onClick = onClick),
     ) {

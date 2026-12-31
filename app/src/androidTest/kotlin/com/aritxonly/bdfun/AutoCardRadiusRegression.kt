@@ -34,7 +34,9 @@ import com.aritxonly.bdfun.design.AdaptiveCardShape
 import com.aritxonly.bdfun.design.CardBoundary
 import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.bdfun.design.rememberMediaCardShape
+import com.aritxonly.bdfun.feature.home.presentation.HomeCardLayout
 import com.aritxonly.bdfun.ui.FeedCardShape
+import com.aritxonly.bdfun.ui.homeFeedCardShape
 import com.aritxonly.teakui.LocalTeakCornerRadius
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -93,7 +95,10 @@ private fun RadiusFixtureContent(fixture: RadiusFixture) {
     CompositionLocalProvider(LocalTeakCornerRadius provides fixture.globalRadius) {
         Column {
             val root = rememberCardShape()
-            RadiusProbe("root", root, samples)
+            Row {
+                RadiusProbe("root", root, samples)
+                HomeCardLayout.entries.forEach { RadiusProbe(it.name, homeFeedCardShape(it), samples, width = 68.dp) }
+            }
             CardBoundary(root, enabled = fixture.parentEnabled) {
                 // 无关包装必须保持子级圆角，根节点高度变化不得影响它。
                 Box(Modifier.height(fixture.parentHeight).padding(2.dp)) {
@@ -152,6 +157,9 @@ internal fun Instrumentation.verifyAutoCardRadius() {
         }
         settle()
         expect("root", 22f)
+        expect("TwoColumn", 18f)
+        expect("Large", 22f)
+        expect("Adaptive", 22f)
         expect("child", 17.5f)
         expect("nested", 14f)
         expect("media", 14f)
@@ -187,6 +195,7 @@ internal fun Instrumentation.verifyAutoCardRadius() {
         runOnMainSync { fixture.flat = false; fixture.globalRadius = 16.dp }
         settle()
         expect("root", 16f)
+        expect("TwoColumn", 16f)
         expect("child", 13f)
         expect("override", 16f)
         runOnMainSync { check(fixture.childState === childState) }
@@ -204,7 +213,7 @@ internal fun Instrumentation.verifyAutoCardRadius() {
         settle()
         expect("lazy-49", 16f)
         expect("lazy-48", 13f)
-        "automatic levels, flat, parent resizing, theme and lazy reuse OK"
+        "home 18/22, automatic levels, flat, parent resizing, theme and lazy reuse OK"
     }
     activity?.let { target -> runOnMainSync { target.finish() } }
     finish(if (result.isSuccess) Activity.RESULT_OK else Activity.RESULT_CANCELED,

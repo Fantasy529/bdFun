@@ -6,6 +6,7 @@ import com.aritxonly.bdfun.ui.ActivityPageSlots
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -35,8 +36,16 @@ internal fun FeedDetailContent(
     dynamic: FeedItem, onBack: () -> Unit,
     commentRoot: Long = 0L, commentTarget: Long = 0L,
 ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        FeedDetailPage(dynamic, onBack, commentRoot, commentTarget, currentFeedDetailPanes(maxWidth))
+    }
+}
+
+@Composable
+private fun FeedDetailPage(
+    dynamic: FeedItem, onBack: () -> Unit, commentRoot: Long, commentTarget: Long, panes: FeedDetailPanes,
+) {
     val context = LocalContext.current
-    val panes = currentFeedDetailPanes()
     val runtime = rememberFeedDetailRuntime(dynamic)
     val controller = runtime.controller
     val snapshot by key(controller) { controller.state.collectAsState() }

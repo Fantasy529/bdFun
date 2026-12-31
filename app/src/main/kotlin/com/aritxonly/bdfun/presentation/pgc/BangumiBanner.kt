@@ -1,8 +1,8 @@
 package com.aritxonly.bdfun.presentation.pgc
 
 import com.aritxonly.bdfun.ui.openSeason
-import com.aritxonly.bdfun.design.rememberCardShape
-import com.aritxonly.bdfun.ui.rememberCardRadiusPx
+import com.aritxonly.bdfun.design.rememberRoundedContentCardShape
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -283,7 +283,7 @@ private fun TiledBanners(items: List<BangumiBannerItem>, onOpen: (BangumiBannerI
                 val item = items[index]
                 val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
                 val context = androidx.compose.ui.platform.LocalContext.current
-                val cardShape = rememberCardShape()
+                val cardShape = rememberRoundedContentCardShape()
                 val radiusPx = rememberCardRadiusPx(anchor, cardShape)
                 Box(anchor.modifier.width(width).aspectRatio(16f / 9f).clip(cardShape).clickable {
                     if (item.link == null) anchor.openSeason(context, item.seasonId, radiusPx()) { onOpen(item) } else onOpen(item)
@@ -329,7 +329,7 @@ private fun BangumiBannerPlaceholder() {
     Box(
         Modifier.fillMaxWidth().height(218.dp)
             .padding(top = 4.dp)
-            .clip(rememberCardShape())
+            .clip(rememberRoundedContentCardShape())
             .background(MiuixTheme.colorScheme.surfaceContainer),
     )
 }

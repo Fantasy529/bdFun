@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.cardSurfaceShape
 import com.aritxonly.bdfun.design.CardBoundary
 import com.aritxonly.bdfun.design.rememberMediaCardShape
 import com.aritxonly.bdfun.design.rememberCardShape
@@ -52,7 +53,7 @@ internal fun MinePreviewCard(kind: MinePreviewKind, section: MinePreviewSection,
         MinePreviewHeader(title, openAll)
         val shape = rememberCardShape()
         Column(
-            Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(shape))
+            Modifier.fillMaxWidth().clip(cardSurfaceShape(shape))
                 .background(MiuixTheme.colorScheme.surfaceContainer).padding(16.dp),
         ) {
             CardBoundary(shape, enabled = !TeakUiStyle.isClassic) {

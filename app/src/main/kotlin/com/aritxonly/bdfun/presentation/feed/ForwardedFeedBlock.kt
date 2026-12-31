@@ -2,7 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.ui.draw.clip
 import com.aritxonly.bdfun.design.CardBoundary
-import com.aritxonly.bdfun.design.rememberCardShape
+import com.aritxonly.bdfun.design.rememberRoundedContentCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -34,7 +34,7 @@ internal fun ForwardedFeedBlock(
     val context = LocalContext.current
     val forwardedOneTake = rememberOneTakeAnchor()
     val density = LocalDensity.current
-    val shape = rememberCardShape()
+    val shape = rememberRoundedContentCardShape()
     val photo = LocalPhotoViewer.current
     val settings = LocalSettingsBindings.current
     val source = rememberPhotoViewerSource()

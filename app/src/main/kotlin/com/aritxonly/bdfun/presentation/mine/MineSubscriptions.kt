@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.cardSurfaceShape
+import com.aritxonly.bdfun.presentation.common.card.rememberCoverClip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
@@ -61,7 +63,7 @@ internal fun MineSubscriptions(section: MineSection, mid: Long, dependencies: Mi
             MineListActivity.open(context, section, mid, series = pages.snapshot())
         }
         val shape = rememberCardShape()
-        BoxWithConstraints(Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(shape))
+        BoxWithConstraints(Modifier.fillMaxWidth().clip(cardSurfaceShape(shape))
             .background(MiuixTheme.colorScheme.surfaceContainer).padding(16.dp), contentAlignment = Alignment.Center) {
             val width = ((maxWidth - 12.dp).coerceAtLeast(0.dp) / 2).coerceAtMost(180.dp)
             val seriesWidth = (maxWidth * .79f).coerceAtMost(290.dp)

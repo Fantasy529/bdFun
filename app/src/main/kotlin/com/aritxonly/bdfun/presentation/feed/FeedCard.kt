@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.cardSurfaceShape
 import com.aritxonly.bdfun.design.CardBoundary
 import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.teakui.theme.TeakUiStyle
@@ -49,7 +50,7 @@ internal fun FeedCard(
             // 动态页的顶栏和底栏玻璃会采样卡片正文；静态卡共用离屏层，自动播放时退回原路径。
             .reuseMediaCardLayer(enabled = !presentation.autoPlay, maxPixels = 1_500_000f)
             .fillMaxWidth()
-            .then(if (flat) Modifier else Modifier.clip(TeakUiStyle.design.cardShape(shape)).background(colors.surfaceContainer))
+            .then(if (flat) Modifier else Modifier.clip(cardSurfaceShape(shape)).background(colors.surfaceContainer))
             .feedCardGestures(item, actions, presentation, context, oneTake, cardRadiusPx)
             .padding(horizontal = if (flat) 12.dp else if (classic) 16.dp else 12.dp, vertical = 12.dp),
     ) {

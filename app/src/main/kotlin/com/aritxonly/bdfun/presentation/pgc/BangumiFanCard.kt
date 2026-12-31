@@ -2,8 +2,8 @@ package com.aritxonly.bdfun.presentation.pgc
 
 import com.aritxonly.bdfun.ui.openSeason
 
-import com.aritxonly.bdfun.design.rememberCardShape
-import com.aritxonly.bdfun.ui.rememberCardRadiusPx
+import com.aritxonly.bdfun.design.rememberRoundedContentCardShape
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
@@ -52,7 +52,7 @@ internal fun BangumiFanCard(
     // 只给目标在中心/相邻位置的卡组合标题，避免每张都白算文字；透明度仍由焦点驱动。
     val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val cardShape = rememberCardShape()
+    val cardShape = rememberRoundedContentCardShape()
     val radiusPx = rememberCardRadiusPx(anchor, cardShape)
     val showLabels = distance < 1.5f
 

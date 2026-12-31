@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.library.application.historyProgress
 import com.aritxonly.bdfun.ui.FeedCardShape
-import com.aritxonly.bdfun.ui.rememberCardRadiusPx
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
 import com.aritxonly.bdfun.ui.VideoGridCard
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.spaceHomeItems(
