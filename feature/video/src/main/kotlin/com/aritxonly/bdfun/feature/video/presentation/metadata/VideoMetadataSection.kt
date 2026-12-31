@@ -129,6 +129,7 @@ fun VideoMetadataSection(
         val descProgress = description.progress
         Spacer(Modifier.height(2.dp))
         VideoMetadataIdentifier(content, description, descProgress, slots)
+        VideoContentDeclaration(content.detail, horizontalPadding = 17.dp)
         VideoMetadataDescription(descText, description, slots, content.tags, content.detail?.descriptionMentions.orEmpty())
         Spacer(Modifier.height(actionTopGap))
         Column(Modifier.descriptionWave(1).padding(horizontal = 16.dp)) {
@@ -140,3 +141,29 @@ fun VideoMetadataSection(
 private val actionTopGap = 8.dp
 // 36dp 点击区域内的图标高约 28dp，数字下方补齐图标顶部的留白。
 internal val videoSectionGap = actionTopGap + 4.dp
+
+/** 内容声明/风险提示行：文案由接口 argue_info 下发（AI 生成、危险行为、医学免责、个人观点等），有说明链接时整行可点。 */
+@Composable
+internal fun VideoContentDeclaration(detail: VideoDetail?, horizontalPadding: androidx.compose.ui.unit.Dp) {
+    val declaration = detail?.takeIf { it.argueMsg.isNotBlank() } ?: return
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    val link = declaration.argueLink.takeIf {
+        it.startsWith("https://") || it.startsWith("http://")
+    }
+    androidx.compose.material3.Text(
+        text = declaration.argueMsg,
+        color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onBackgroundVariant,
+        fontSize = 12.sp,
+        modifier = Modifier
+            .padding(horizontal = horizontalPadding, vertical = 2.dp)
+            .then(
+                if (link != null) {
+                    Modifier.clickable(
+                        interactionSource = null, indication = null,
+                    ) { runCatching { uriHandler.openUri(link) } }
+                } else {
+                    Modifier
+                },
+            ),
+    )
+}

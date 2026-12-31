@@ -10,10 +10,13 @@ internal data class VideoDetailDto(
     val interaction: VideoInteractionDto, val extras: VideoDetailExtrasDto = VideoDetailExtrasDto(),
 ) {
     val rights get() = extras.rights
+    val argueMsg get() = extras.argueMsg
+    val argueLink get() = extras.argueLink
     val staff get() = extras.staff
 }
 internal data class VideoDetailExtrasDto(
     val rights: VideoRightsDto = VideoRightsDto(),
+    val argueMsg: String = "", val argueLink: String = "",
     val staff: List<VideoStaffDto> = emptyList(),
 )
 internal data class VideoStaffDto(val mid: Long, val name: String, val face: String, val title: String)
