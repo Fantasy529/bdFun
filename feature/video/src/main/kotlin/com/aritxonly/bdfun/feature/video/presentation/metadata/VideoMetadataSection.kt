@@ -92,7 +92,7 @@ fun VideoMetadataSection(
     ) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             VideoMetadataAuthor(content, interaction, actions, appearance, slots)
-            content.detail?.staff?.takeIf { it.size > 1 && slots.showJointStaff }?.let { staff ->
+            content.detail?.staff?.takeIf { it.size > 1 }?.let { staff ->
                 Spacer(Modifier.height(8.dp))
                 androidx.compose.material3.Text(
                     text = "联合投稿",

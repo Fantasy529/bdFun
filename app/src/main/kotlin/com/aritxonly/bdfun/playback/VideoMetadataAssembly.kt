@@ -19,8 +19,6 @@ internal class VideoMetadataAssembly(val appearance: VideoMetadataAppearance, va
 @Composable
 internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
     val context = LocalContext.current
-    val settings = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current
-    val showJointStaff = settings.showJointStaff
     val glyphs = teakIcons.drawables
     val icons = remember(glyphs) {
         VideoActionIcons(
@@ -31,7 +29,7 @@ internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
             share = TeakIcon.Share,
         )
     }
-    val slots = remember(context, showJointStaff) {
+    val slots = remember(context) {
         VideoMetadataSlots(
             avatar = { face, modifier ->
                 AsyncImage(model = rememberImageRequest(face), contentDescription = null,
@@ -59,7 +57,6 @@ internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
             },
             activity = context.findHostActivity(),
             onOpenSpaceMid = { navigateToSpace(context, it) },
-            showJointStaff = showJointStaff,
         )
     }
     return VideoMetadataAssembly(VideoMetadataAppearance(AppAccent, icons), slots)

@@ -24,6 +24,4 @@ class VideoMetadataSlots(
     val copyText: (String) -> Unit,
     val activity: Activity?,
     val onOpenSpaceMid: (Long) -> Unit = {},
-    /** 设置开关：默认显示。 */
-    val showJointStaff: Boolean = true,
 )
