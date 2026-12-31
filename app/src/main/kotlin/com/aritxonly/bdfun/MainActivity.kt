@@ -4,6 +4,7 @@ import com.aritxonly.bdfun.navigation.createRouteIntent
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
@@ -79,10 +80,13 @@ open class MainActivity : BdFunActivity() {
                 ),
             )
         }
-        // 信息流固定请求 120Hz（「信息流帧率」设置项已移除）；静止降帧由「智能刷新率」
-        // 在 Android 15+ 上单独处理，60Hz 设备由系统自行降级。
-        window.attributes = window.attributes.apply {
-            preferredRefreshRate = com.aritxonly.bdfun.core.domain.DEFAULT_FEED_REFRESH_RATE.toFloat()
+        // Android 15 以下没有 View.setRequestedFrameRate，用首选刷新率让信息流尽量跑满。
+        // Android 15+ 交给「智能刷新率」的 View 投票与系统触摸升帧；同时保留 120Hz 首选值会和
+        // 静止时的 1Hz 请求竞争，让省电请求失效。
+        if (Build.VERSION.SDK_INT < 35) {
+            window.attributes = window.attributes.apply {
+                preferredRefreshRate = com.aritxonly.bdfun.core.domain.DEFAULT_FEED_REFRESH_RATE.toFloat()
+            }
         }
         // 自动 CDN 测速只在用户打开 CDN 选择框时进行（与 PiliPlus 一致），
         // 冷启动不再静默下载十几个节点的测速样本。

@@ -1,0 +1,62 @@
+package com.aritxonly.bdfun.core.domain
+
+/**
+ * 同一窗口只允许一个刷新率所有者，避免两套 Compose 轮询轮流向窗口写入不同请求。
+ *
+ * - 全屏播放器持有租约期间，页面智能刷新率让位，不写窗口。
+ * - 播放器退出时若页面智能刷新率仍在，不先写 0 让页面下一拍接管；否则两者会因协程调度顺序
+ *   互相覆盖，静止页面可能一直停在 0。
+ * - 没有其他所有者时，最后离开的人负责把请求清零，恢复系统默认。
+ *
+ * 纯 Kotlin 状态机，不依赖 Android；实际写 Window 的适配在 app 层。
+ */
+class WindowRefreshRateArbiter {
+    private var requested = Float.NaN
+    private val smartOwners = mutableSetOf<Any>()
+    private var playerOwner: Any? = null
+
+    fun registerSmart(owner: Any) {
+        smartOwners += owner
+    }
+
+    /** 返回 true 表示这是最后一个持有者且没有播放器接管，适配层应把窗口请求清零。 */
+    fun unregisterSmart(owner: Any): Boolean {
+        val removed = smartOwners.remove(owner)
+        if (!removed || smartOwners.isNotEmpty() || playerOwner != null) return false
+        requested = 0f
+        return true
+    }
+
+    /** 返回需要写入的帧率；null 表示播放器正在独占或请求值没有变化。 */
+    fun requestSmart(hz: Float): Float? {
+        if (playerOwner != null) return null
+        return update(hz)
+    }
+
+    /**
+     * 播放器进入或保持全屏时取得租约；半屏时不会调用。
+     * 页面切换时新旧播放器可能短暂重叠，此时由最新进入全屏的播放器接管，旧播放器之后的
+     * 释放不会清掉新租约。
+     */
+    fun requestPlayer(owner: Any, hz: Float): Float? {
+        playerOwner = owner
+        return update(hz)
+    }
+
+    /**
+     * 播放器退出全屏或销毁。返回需要写入的帧率；null 表示无人持有时的无事发生，
+     * 或仍有智能刷新率负责下一拍接管。
+     */
+    fun releasePlayer(owner: Any): Float? {
+        if (playerOwner !== owner) return null
+        playerOwner = null
+        if (smartOwners.isNotEmpty()) return null
+        return update(0f)
+    }
+
+    private fun update(hz: Float): Float? {
+        if (requested == hz) return null
+        requested = hz
+        return hz
+    }
+}

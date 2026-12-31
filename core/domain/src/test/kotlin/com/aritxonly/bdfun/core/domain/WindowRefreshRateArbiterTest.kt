@@ -1,0 +1,72 @@
+package com.aritxonly.bdfun.core.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WindowRefreshRateArbiterTest {
+    private val smart = Any()
+    private val player = Any()
+
+    @Test fun playerOwnsFullscreenWindowAndSmartRefreshYields() {
+        val arbiter = WindowRefreshRateArbiter()
+        arbiter.registerSmart(smart)
+        assertEquals(1f, arbiter.requestSmart(1f))
+        assertEquals(60f, arbiter.requestPlayer(player, 60f))
+
+        assertNull(arbiter.requestSmart(1f))
+        assertEquals(120f, arbiter.requestPlayer(player, 120f))
+        assertEquals(60f, arbiter.requestPlayer(player, 60f))
+        assertEquals(0f, arbiter.requestPlayer(player, 0f))
+
+        // 暂停全屏时播放器请求 0；退出全屏后应由页面重新取得 1Hz，不能被旧缓存吞掉。
+        assertNull(arbiter.releasePlayer(player))
+        assertEquals(1f, arbiter.requestSmart(1f))
+    }
+
+    @Test fun bindingHalfScreenPlayerDoesNotClobberSmartRefreshRequest() {
+        val arbiter = WindowRefreshRateArbiter()
+        arbiter.registerSmart(smart)
+        assertEquals(1f, arbiter.requestSmart(1f))
+
+        // 半屏播放器从未申请全屏租约，销毁或切换都不应该写 0。
+        assertNull(arbiter.releasePlayer(player))
+        assertNull(arbiter.requestSmart(1f))
+    }
+
+    @Test fun lastSmartOwnerDetachOnlyClearsWhenNoPlayerOwnsWindow() {
+        val arbiter = WindowRefreshRateArbiter()
+        arbiter.registerSmart(smart)
+        assertEquals(60f, arbiter.requestPlayer(player, 60f))
+        assertFalse(arbiter.unregisterSmart(smart))
+        assertEquals(0f, arbiter.releasePlayer(player))
+
+        assertEquals(1f, arbiter.requestSmart(1f))
+        arbiter.registerSmart(smart)
+        assertTrue(arbiter.unregisterSmart(smart))
+        assertEquals(1f, arbiter.requestSmart(1f))
+    }
+
+    @Test fun lastRequesterRestoresSystemDefaultAndRequestsAreDeduplicated() {
+        val arbiter = WindowRefreshRateArbiter()
+        assertEquals(0f, arbiter.requestSmart(0f))
+        assertNull(arbiter.requestSmart(0f))
+        assertEquals(60f, arbiter.requestPlayer(player, 60f))
+        assertEquals(0f, arbiter.releasePlayer(player))
+        assertNull(arbiter.releasePlayer(player))
+    }
+
+    @Test fun newerFullscreenPlayerTakesOverAndOldReleaseCannotClearIt() {
+        val arbiter = WindowRefreshRateArbiter()
+        val replacement = Any()
+        assertEquals(60f, arbiter.requestPlayer(player, 60f))
+        assertEquals(120f, arbiter.requestPlayer(replacement, 120f))
+
+        // 旧页面稍后才完成释放，不能把新页面的租约清掉。
+        assertNull(arbiter.releasePlayer(player))
+        assertEquals(90f, arbiter.requestPlayer(replacement, 90f))
+        assertEquals(0f, arbiter.releasePlayer(replacement))
+    }
+}
