@@ -1,27 +1,79 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.core.application.PlaybackSnapshot
+import com.aritxonly.bdfun.core.domain.playbackIntentIsPlaying
+
 internal const val PIP_TOGGLE_ACTION = "com.aritxonly.bdfun.PIP_TOGGLE"
 
-/** 画中画小窗的播放/暂停按钮回调；切换后由页面刷新小窗图标。 */
-internal class PipToggleReceiver(private val onToggle: () -> Unit) :
-    android.content.BroadcastReceiver() {
-    override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) = onToggle()
+internal enum class PipActionMode { Hidden, Play, Pause }
+
+/** 图标、文案和点击语义共用同一判断，和前台播放切换保持完全一致。 */
+internal fun pipActionMode(
+    enabled: Boolean,
+    owned: Boolean,
+    receiverReady: Boolean,
+    playback: PlaybackSnapshot,
+): PipActionMode = when {
+    !enabled || !owned || !receiverReady -> PipActionMode.Hidden
+    playbackIntentIsPlaying(playback.ended, playback.playWhenReady) -> PipActionMode.Pause
+    else -> PipActionMode.Play
 }
 
-internal fun VideoActivity.registerPipToggleReceiver(receiver: PipToggleReceiver): Boolean =
-    runCatching {
-        registerReceiver(
-            receiver,
-            android.content.IntentFilter(PIP_TOGGLE_ACTION),
-            android.content.Context.RECEIVER_NOT_EXPORTED,
-        )
-    }.isSuccess
+/** 只在派生按钮状态变化时刷新小窗，忽略进度等无关字段的发布。 */
+internal class PipActionChangeTracker(private val onChange: (PipActionMode) -> Unit) {
+    private var current: PipActionMode? = null
 
-internal fun VideoActivity.buildPipParams(): android.app.PictureInPictureParams {
-    val playing = com.aritxonly.bdfun.ui.BackgroundPlayback.state.value.playback.let {
-        it.playWhenReady && !it.ended
+    fun update(next: PipActionMode) {
+        if (next == current) return
+        current = next
+        onChange(next)
     }
-    val intent = android.content.Intent(PIP_TOGGLE_ACTION).setPackage(packageName)
+
+    fun reset() {
+        current = null
+    }
+}
+
+/** 每个视频页使用独立 action，旧页面的广播不会命中新页面的 receiver。 */
+internal fun dispatchPipToggle(
+    expectedAction: String,
+    receivedAction: String?,
+    onToggle: () -> Unit,
+) {
+    if (receivedAction == expectedAction) onToggle()
+}
+
+internal class PipToggleReceiver(
+    private val expectedAction: String,
+    private val onToggle: () -> Unit,
+) : android.content.BroadcastReceiver() {
+    override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) =
+        dispatchPipToggle(expectedAction, intent?.action, onToggle)
+}
+
+internal fun VideoActivity.registerPipToggleReceiver(
+    receiver: PipToggleReceiver,
+    action: String,
+): Boolean = runCatching {
+    registerReceiver(
+        receiver,
+        android.content.IntentFilter(action),
+        android.content.Context.RECEIVER_NOT_EXPORTED,
+    )
+}.isSuccess
+
+internal fun VideoActivity.buildPipParams(
+    mode: PipActionMode,
+    toggleAction: String,
+): android.app.PictureInPictureParams {
+    val builder = android.app.PictureInPictureParams.Builder()
+        .setAspectRatio(android.util.Rational(16, 9))
+    if (mode == PipActionMode.Hidden) {
+        builder.setActions(emptyList())
+        return builder.build()
+    }
+    val playing = mode == PipActionMode.Pause
+    val intent = android.content.Intent(toggleAction).setPackage(packageName)
     val pending = android.app.PendingIntent.getBroadcast(
         this, 384, intent,
         android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
@@ -34,19 +86,6 @@ internal fun VideoActivity.buildPipParams(): android.app.PictureInPictureParams 
         if (playing) "暂停播放" else "继续播放",
         pending,
     )
-    val builder = android.app.PictureInPictureParams.Builder()
-        .setAspectRatio(android.util.Rational(16, 9))
-    // 设置里的「画中画播放/暂停按钮」关闭时不挂 RemoteAction。
-    if (AppGraph.settings.pipPlayPauseAction) builder.setActions(listOf(action))
+    builder.setActions(listOf(action))
     return builder.build()
-}
-
-internal fun VideoActivity.createPipToggleReceiver() = PipToggleReceiver {
-    AppGraph.discDependencies.playback.togglePlayPause()
-    // 状态发布有延迟，稍后按新状态刷新小窗图标。
-    window.decorView.postDelayed({ updatePipParams() }, 300)
-}
-
-internal fun VideoActivity.updatePipParams() {
-    if (isInPictureInPictureMode) runCatching { setPictureInPictureParams(buildPipParams()) }
 }

@@ -34,18 +34,16 @@ open class VideoActivity : OneTakeActivity() {
     private var pipMode by windowState.pipMode
     private var closingPip = false
     private var enteringPip = false
+    private val pip = VideoPipController(this)
 
-    // 系统确认请求与配置回调之间也可能打开另一视频，提前登记以覆盖这段窗口。
-    private val pipToggleReceiver = createPipToggleReceiver()
-    private var pipReceiverRegistered = false
     internal fun requestVideoPip(): Boolean {
         if (isFinishing || isDestroyed || closingPip) return false
         if (enteringPip || isInPictureInPictureMode) return true
         enteringPip = true
         val accepted = runCatching {
-            enterPictureInPictureMode(buildPipParams())
+            enterPictureInPictureMode(buildPipParams(pip.prepareForEnter(), pip.action))
         }.getOrDefault(false)
-        if (!accepted) enteringPip = false
+        if (!accepted) { enteringPip = false; pip.onExit() }
         if (accepted && enteringPip && !closingPip) registerPip()
         return accepted
     }
@@ -240,12 +238,13 @@ open class VideoActivity : OneTakeActivity() {
         window.releaseVideoBrightness()
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         enteringPip = false
+        if (!isInPictureInPictureMode) pip.onExit()
         if (closingPip || isFinishing || isDestroyed) return
         pipMode = isInPictureInPictureMode
         val pages = AppGraph.pictureInPicturePages
         if (isInPictureInPictureMode) {
             registerPip()
-            updatePipParams()
+            pip.onEnter()
             return
         }
         pages.exit(this)
@@ -263,6 +262,7 @@ open class VideoActivity : OneTakeActivity() {
     private fun closePictureInPicturePage(removeTask: Boolean) {
         if (closingPip || isFinishing || isDestroyed) return
         closingPip = true
+        pip.onExit()
         AppGraph.pictureInPicturePages.exit(this)
         val background = com.aritxonly.bdfun.ui.BackgroundPlayback
         if (background.ownsForeground(this)) background.cancelHandOff()
@@ -287,7 +287,7 @@ open class VideoActivity : OneTakeActivity() {
     }
     override fun onDestroy() {
         openingPlayer?.close()
-        if (pipReceiverRegistered) runCatching { unregisterReceiver(pipToggleReceiver) }
+        pip.onExit()
         motionClock?.resume()
         if (isFinishing) discardTransitionParents()
         AppGraph.pictureInPicturePages.exit(this)
@@ -328,7 +328,6 @@ open class VideoActivity : OneTakeActivity() {
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pipReceiverRegistered = registerPipToggleReceiver(pipToggleReceiver)
         VideoBrowsingHandoff.consume(intent)?.let {
             browsing.stateHolder.restore(it.snapshot)
             browsing.transitionParent = it.transitionParent
