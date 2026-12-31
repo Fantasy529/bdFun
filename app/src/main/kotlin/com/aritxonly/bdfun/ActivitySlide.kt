@@ -100,7 +100,8 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
     private var animator: Job? = null
     private var fraction = 0f
     private var closing = false
-    private var opened = false
+    internal val ownsWindowBackground get() = layers != null || closing
+    private var gestureStart = 0f
     private var previewing = false
     private var captureId = 0
     private var capturing = false
@@ -109,11 +110,11 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
 
     fun open() {
         root.doOnPreDraw {
-            if (!activity.alive || closing) return@doOnPreDraw
+            if (!activity.alive || closing || previewing) return@doOnPreDraw
             val views = prepare() ?: return@doOnPreDraw
             fraction = 1f
             views.render(1f)
-            settle(0f, NavMotion.Default.programmatic) { opened = true; reset() }
+            settle(0f, NavMotion.Default.programmatic) { reset() }
         }
     }
 
@@ -161,11 +162,13 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
     }
 
     fun preview(progress: Float) {
-        if (!opened || closing || !AppGraph.settings.predictiveBackEnabled || !AppGraph.settings.animationsEnabled) return
-        animator?.cancel()
+        if (closing || !AppGraph.settings.predictiveBackEnabled || !AppGraph.settings.animationsEnabled ||
+            !android.animation.ValueAnimator.areAnimatorsEnabled()) return
         val views = prepare() ?: return
+        animator?.cancel()
+        if (!previewing) gestureStart = fraction
         // 请求复制上一帧（未位移的整页），手势期间仍显示真实页面并允许取消。
-        if (!previewing && fraction == 0f) {
+        if (!previewing && fraction == 0f && !capturing && foreground == null) {
             val id = ++captureId
             capturing = true
             captureOneTakeWindow(activity) { image ->
@@ -183,7 +186,7 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
             }
         }
         previewing = true
-        fraction = progress.coerceIn(0f, 1f)
+        fraction = slideGestureFraction(gestureStart, progress)
         views.render(fraction)
     }
 
@@ -195,22 +198,28 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
 
     fun close(finish: () -> Unit): Boolean {
         if (closing) return true
-        if (!activity.hasWindowFocus() || !AppGraph.settings.animationsEnabled || prepare() == null) return false
+        if ((!activity.hasWindowFocus() && layers == null) || !AppGraph.settings.animationsEnabled ||
+            !android.animation.ValueAnimator.areAnimatorsEnabled() || prepare() == null) return false
         closing = true
         animator?.cancel()
+        // 返回已提交，复制窗口期间也不再截获下一次滑动。预览和取消不改变触摸归属。
+        activity.window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
         if (capturing) {
             afterCapture = finish
             return true
         }
         val image = foreground
         foreground = null
-        if (opened && !previewing && fraction == 0f) {
-            captureOneTakeWindow(activity) { handOff(it, finish) }
-        } else handOff(image, finish)
+        if (image != null) handOff(image, finish) else {
+            // 入场尚未结束时只复制当前可见区域，回程只会继续缩小这一区域。
+            val offset = layers?.drawnOffset ?: 0f
+            if (activity.secureWindow || sourceRoot() == null) handOff(null, finish)
+            else captureOneTakeWindow(activity) { handOff(it, finish, offset) }
+        }
         return true
     }
 
-    private fun handOff(image: Bitmap?, finish: () -> Unit) {
+    private fun handOff(image: Bitmap?, finish: () -> Unit, capturedOffset: Float = 0f) {
         val motion = if (previewing) NavMotion.Default.commit else NavMotion.Default.programmatic
         val source = origin.owner.get()
         if (!activity.alive) { image?.recycle(); return }
@@ -220,21 +229,31 @@ internal class ActivitySlide private constructor(private val activity: BdFunActi
             parent.width != origin.width || parent.height != origin.height ||
             sourcePage == null || sourcePage.parent !== parent || parent.slidePageOrNull() !== sourcePage) {
             image?.recycle()
-            // 回退动画若留在目标页播放，全屏目标窗口会一直持有焦点并吞掉来源列表的触摸。
             reset()
             finish()
             return
         }
-        // Overlay 不参与触摸分派。交接后由来源页持有动画，列表恢复焦点即可操作。
-        layers?.remove()
+        // 交接时只移交底页变换。前景必须保持当前位置，直到窗口消失。
+        layers?.releaseBackdrop()
         layers = null
-        val snapshot = ImageView(parent.context).apply {
-            setImageBitmap(image)
-            scaleType = ImageView.ScaleType.FIT_XY
+        val snapshot = object : ImageView(parent.context) {
+            init {
+                setImageBitmap(image)
+                scaleType = ScaleType.FIT_XY
+            }
+
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                // PixelCopy 已含窗口内位移。还原局部坐标后，交给同一套位移和圆角裁剪。
+                canvas.save()
+                canvas.translate(-capturedOffset, 0f)
+                super.onDraw(canvas)
+                canvas.restore()
+            }
         }
         val tail = SlideLayers(parent, snapshot, sourcePage)
         val start = fraction
         tail.render(start)
+        // 不等底页提交帧。来源页的非交互 Overlay 接着画，系统立即交还窗口焦点。
         source.lifecycleScope.launch(AndroidUiDispatcher.CurrentThread) {
             try {
                 animateSlide(start, 1f, motion) { tail.render(it) }
@@ -283,6 +302,9 @@ private class SlideLayers(
     private val previousAlpha = back.alpha
     private val frontX = front.translationX
     private val backX = back.translationX
+    var drawnOffset = 0f
+        private set
+    private val onDraw = ViewTreeObserver.OnDrawListener { drawnOffset = front.translationX }
 
     init {
         val radius = host.rootWindowInsets.deviceCornerRadiusPx().takeIf { it > 0f }
@@ -298,6 +320,7 @@ private class SlideLayers(
             host.overlay.add(veil)
             host.overlay.add(snapshot)
         } else {
+            host.viewTreeObserver.addOnDrawListener(onDraw)
             host.addView(veil, 0, FrameLayout.LayoutParams(-1, -1))
         }
         for (view in listOfNotNull(snapshot, veil)) {
@@ -316,12 +339,18 @@ private class SlideLayers(
         veil.alpha = transform.dim
     }
 
+    fun releaseBackdrop() {
+        if (snapshot == null && host.viewTreeObserver.isAlive) host.viewTreeObserver.removeOnDrawListener(onDraw)
+        back.translationX = backX
+        back.alpha = previousAlpha
+        veil.alpha = 0f
+    }
+
     fun remove() {
         front.outlineProvider = previousOutline
         front.clipToOutline = previousClip
         front.translationX = frontX
-        back.translationX = backX
-        back.alpha = previousAlpha
+        releaseBackdrop()
         if (snapshot != null) {
             host.overlay.remove(snapshot)
             host.overlay.remove(veil)
@@ -329,6 +358,9 @@ private class SlideLayers(
         } else host.removeView(veil)
     }
 }
+
+internal fun slideGestureFraction(start: Float, distance: Float): Float =
+    (start + distance).coerceIn(0f, 1f)
 
 internal data class ActivitySlideTransform(val page: Float, val backdrop: Float, val alpha: Float, val dim: Float)
 internal fun activitySlideTransform(progress: Float): ActivitySlideTransform {
