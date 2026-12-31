@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.feature.space.application
 import com.aritxonly.bdfun.core.common.*
 import com.aritxonly.bdfun.core.domain.SpaceRepository
 import com.aritxonly.bdfun.core.model.feed.FeedItem
+import com.aritxonly.bdfun.core.model.user.ContractSignResult
 import com.aritxonly.bdfun.core.model.user.SpaceSeason
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,7 @@ internal class SpaceStateHolder(
     private var bootstrapping = false
     private var closed = false
     private var followBaseline: Boolean? = null
+    private var contractRevision = 0
     private val active get() = !closed && currentOwner()
 
     suspend fun refreshRecentHistory() {
@@ -38,6 +40,7 @@ internal class SpaceStateHolder(
     fun close() {
         if (closed) return
         closed = true
+        contractRevision++
         tools.close()
         mutable.update { it.copy(
             profile = it.profile.copy(loading = false, settled = true, followBusy = false,
@@ -46,6 +49,7 @@ internal class SpaceStateHolder(
             bangumi = it.bangumi.copy(loading = false), shop = it.shop.copy(loading = false),
             collection = it.collection.copy(loading = false, revision = it.collection.revision + 1),
             dynamics = it.dynamics.copy(loading = false),
+            contract = SpaceContractState(),
         ) }
         followBaseline = null
     }
@@ -285,41 +289,60 @@ internal class SpaceStateHolder(
 
     /** 打开原始粉丝浮层：拉 layer_info，失败返回提示文案。 */
     suspend fun openContract(): String? {
-        if (!active || mutable.value.contract.busy) return null
+        val current = mutable.value.contract
+        if (!active || current.busy || current.layer != null) return null
+        val revision = ++contractRevision
         mutable.update { it.copy(contract = it.contract.copy(busy = true)) }
         try {
-            return when (val result = requestCurrent { repository.contractLayer(mid) }) {
+            val message = when (val result = requestCurrent { repository.contractLayer(mid) }) {
                 is Outcome.Success -> {
-                    if (!closed) mutable.update { it.copy(contract = SpaceContractState(
-                        layer = result.value, signed = result.value.isContracted)) }
+                    if (!closed && active && revision == contractRevision) {
+                        mutable.update { it.copy(contract = SpaceContractState(
+                            layer = result.value, signed = result.value.isContracted)) }
+                    }
                     null
                 }
                 is Outcome.Failure -> result.error.messageOr("原始粉丝信息加载失败")
             }
+            return if (!closed && active && revision == contractRevision) message else null
         } finally {
-            if (!closed) mutable.update { it.copy(contract = it.contract.copy(busy = false)) }
+            if (!closed && active && revision == contractRevision) {
+                mutable.update { it.copy(contract = it.contract.copy(busy = false)) }
+            }
         }
     }
 
+    /** 关闭浮层并让进行中的请求作废；已签约标记保留给入口展示。 */
     fun closeContract() {
-        if (!mutable.value.contract.busy) mutable.update { it.copy(contract = SpaceContractState()) }
+        if (!active) return
+        contractRevision++
+        mutable.update { it.copy(contract = SpaceContractState(signed = it.contract.signed)) }
     }
 
-    /** 签订契约（投 10 硬币）；成功后浮层按钮切到已签订文案。 */
+    /** 签订契约（投 10 硬币）；成功后收起浮层并在入口显示已签约。 */
     suspend fun signContract(): String? {
         val current = mutable.value.contract
-        if (!active || current.busy || current.signed) return null
+        if (!active || current.busy || current.signed || current.layer == null) return null
+        val revision = contractRevision
         mutable.update { it.copy(contract = it.contract.copy(busy = true)) }
         try {
-            return when (val result = requestCurrent { repository.addContract(mid) }) {
+            val message = when (val result = requestCurrent { repository.addContract(mid) }) {
                 is Outcome.Success -> {
-                    if (!closed) mutable.update { it.copy(contract = it.contract.copy(signed = true)) }
-                    "签订契约成功，已成为原始粉丝"
+                    if (!closed && active && revision == contractRevision) {
+                        mutable.update { it.copy(contract = SpaceContractState(signed = true)) }
+                    }
+                    when (result.value) {
+                        ContractSignResult.Signed -> "签订契约成功，已成为原始粉丝"
+                        ContractSignResult.AlreadySigned -> "当前已经是原始粉丝"
+                    }
                 }
                 is Outcome.Failure -> result.error.messageOr("签订失败")
             }
+            return if (!closed && active && revision == contractRevision) message else null
         } finally {
-            if (!closed) mutable.update { it.copy(contract = it.contract.copy(busy = false)) }
+            if (!closed && active && revision == contractRevision) {
+                mutable.update { it.copy(contract = it.contract.copy(busy = false)) }
+            }
         }
     }
 

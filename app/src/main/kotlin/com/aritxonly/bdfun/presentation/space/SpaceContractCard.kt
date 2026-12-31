@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.teakui.modal.AlertDialog
 import com.aritxonly.teakui.modal.TextButton
+import com.aritxonly.teakui.teakContainerShape
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -33,11 +33,17 @@ internal fun SpaceContractCard(content: SpaceScreenContent, actions: SpaceScreen
     if (content.isSelf) return
     val colors = MiuixTheme.colorScheme
     val contract = content.snapshot.contract
+    val entryText = when {
+        contract.signed && contract.layer == null -> "已签约"
+        contract.busy && contract.layer == null -> "加载中…"
+        contract.busy -> "处理中…"
+        else -> "成为原始粉丝 ›"
+    }
     Spacer(Modifier.height(8.dp))
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+        modifier = Modifier.fillMaxWidth().clip(teakContainerShape(14.dp))
             .background(colors.surfaceContainer)
-            .clickable(interactionSource = null, indication = null) { actions.onContract() }
+            .clickable { actions.onContract() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -48,7 +54,7 @@ internal fun SpaceContractCard(content: SpaceScreenContent, actions: SpaceScreen
             Text(resource.subtitle, color = colors.onBackgroundVariant, fontSize = 12.sp)
         }
         Spacer(Modifier.width(8.dp))
-        Text(if (contract.busy) "加载中…" else "成为原始粉丝 ›",
+        Text(entryText,
             color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
     val layer = contract.layer ?: return
@@ -63,7 +69,7 @@ internal fun SpaceContractCard(content: SpaceScreenContent, actions: SpaceScreen
     }.trim()
     AlertDialog(
         show = true,
-        onDismissRequest = { if (!contract.busy) actions.onContractClose() },
+        onDismissRequest = { actions.onContractClose() },
         miuixTitle = layer.title.ifBlank { resource.title },
         miuixSummary = summary.ifBlank { resource.subtitle },
         confirmButton = {
@@ -84,7 +90,7 @@ internal fun SpaceContractCard(content: SpaceScreenContent, actions: SpaceScreen
             }
         },
         dismissButton = {
-            TextButton(enabled = !contract.busy, miuixText = "取消",
+            TextButton(miuixText = "取消",
                 onClick = { actions.onContractClose() }) { MiuixText("取消") }
         },
     )

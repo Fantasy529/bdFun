@@ -35,3 +35,6 @@ data class ContractReward(
     val desc: String = "",
     val remark: String = "",
 )
+
+/** add_contract 的业务结果：158001 是已经签约，不是一次新的成功。 */
+enum class ContractSignResult { Signed, AlreadySigned }

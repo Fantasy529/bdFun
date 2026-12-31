@@ -25,5 +25,5 @@ interface SpaceRepository {
     /** 原始粉丝签订浮层（layer_info）。 */
     suspend fun contractLayer(mid: Long): Outcome<ContractLayer>
     /** 加入原始粉丝（add_contract，投 10 硬币）。 */
-    suspend fun addContract(mid: Long): Outcome<Boolean>
+    suspend fun addContract(mid: Long): Outcome<com.aritxonly.bdfun.core.model.user.ContractSignResult>
 }

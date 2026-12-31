@@ -143,10 +143,15 @@ internal fun spaceCollectionBanner(images: JSONObject?): String {
 /** 官方主页 H5 读顶层 contract_resource.contract_card 决定是否展示原始粉丝卡。 */
 internal fun readContractResource(appSpace: JSONObject?): ContractResource? {
     val card = appSpace?.optJSONObject("contract_resource")?.optJSONObject("contract_card") ?: return null
+    val title = card.s("title")
+    val subtitle = card.s("subtitle")
+    val icon = card.s("icon")
+    // 空对象或空字段表示当前不可加入，不能补默认文案造出无法完成的入口。
+    if (title.isBlank() && subtitle.isBlank() && icon.isBlank()) return null
     return ContractResource(
-        title = card.s("title").ifBlank { "你触发了神秘契约" },
-        subtitle = card.s("subtitle").ifBlank { "成为契约者，见证up主的成长" },
-        icon = image(card.s("icon")),
+        title = title.ifBlank { "你触发了神秘契约" },
+        subtitle = subtitle.ifBlank { "成为契约者，见证up主的成长" },
+        icon = image(icon),
     )
 }
 
