@@ -26,6 +26,9 @@ internal fun readVideoDetail(data: JSONObject): VideoDetailDto {
             rights = VideoRightsDto(data.optInt("copyright", 0), data.hasChargeBadge()),
             argueMsg = data.optJSONObject("argue_info")?.s("argue_msg").orEmpty().trim(),
             argueLink = data.optJSONObject("argue_info")?.s("argue_link").orEmpty().trim(),
+            staff = data.optJSONArray("staff").objects().map {
+                VideoStaffDto(it.l("mid"), it.s("name"), it.s("face"), it.s("title"))
+            }.filter { it.mid > 0 && it.name.isNotBlank() },
         ),
         interaction = VideoInteractionDto(
             req?.optInt("like", 0) == 1,
@@ -137,7 +140,10 @@ internal fun mapVideoDetail(dto: VideoDetailDto, cleanHtml: (String) -> String):
         favorited = dto.interaction.favorited,
     ),
     videoDimension = VideoDimension(dto.timing.dimension.width, dto.timing.dimension.height),
-    argue = VideoArgueInfo(dto.argueMsg, dto.argueLink),
+    extras = VideoDetailExtras(
+        argue = VideoArgueInfo(dto.argueMsg, dto.argueLink),
+        staff = dto.staff.map { VideoStaff(it.mid, it.name, avatar(it.face, 96), it.title) },
+    ),
 )
 
 internal fun readVideoStats(stat: JSONObject?): VideoStatsDto = VideoStatsDto(
