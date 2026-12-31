@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -105,14 +106,14 @@ private fun MineFolderPreviews(section: MinePreviewSection, openAll: () -> Unit,
     if (section.folders.isEmpty()) MinePreviewMessage("还没有收藏夹")
     FullBleedRow(sidePadding = 16.dp, modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(section.folders, key = { it.id }) { folder ->
-            MineFolderCard(folder.cover, folder.title, "共 ${folder.count} 个视频", coverWidth, openAll)
+            MineFolderCard(folder.cover, folder.title, "共 ${folder.count} 个视频", coverWidth, onClick = openAll)
         }
     }
 }
 
 @Composable
-internal fun MineFolderCard(cover: String, title: String, count: String, width: Dp, onClick: () -> Unit) {
-    Column(Modifier.width(width).reuseMediaCardLayer().clickable(interactionSource = null, indication = null, onClick = onClick),
+internal fun MineFolderCard(cover: String, title: String, count: String, width: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.width(width).reuseMediaCardLayer().clickable(interactionSource = null, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AsyncImage(rememberImageRequest(cover), null, contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(teakContainerShape())
@@ -132,13 +133,15 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
     val videos = androidx.compose.runtime.remember(section.entries, section.likes, history) {
         section.likes.takeIf { it.isNotEmpty() } ?: section.entries.map { it.mineVideo(history) }
     }
+    val context = LocalContext.current
     val ownerHeight = with(LocalDensity.current) { maxOf(22.dp, 20.sp.toDp()) }
     FullBleedRow(sidePadding = 16.dp, modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(section.entries, key = { index, entry -> "${entry.bvid}-$index" }) { index, entry ->
             val video = videos.getOrNull(index) ?: entry.mineVideo(history)
-            Column(Modifier.width(width).reuseMediaCardLayer().clickable(interactionSource = null, indication = null) {
+            val anchor = rememberOneTakeAnchor()
+            Column(Modifier.width(width).then(anchor.modifier).reuseMediaCardLayer().clickable(interactionSource = null, indication = null) {
                 prepareQueue(videos, video.bvid)
-                navigation.onOpenVideo(video)
+                anchor.open(context, video, 12f * context.resources.displayMetrics.density) { navigation.onOpenVideo(video) }
             },
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(teakContainerShape())
