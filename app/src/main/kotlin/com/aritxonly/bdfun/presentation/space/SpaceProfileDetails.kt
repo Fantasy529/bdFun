@@ -73,11 +73,9 @@ internal fun SpaceProfileDetails(
         SpaceContractCard(content, actions)
 
         Spacer(Modifier.height(4.dp))
-        val ipLocation = profile?.ipLocation.orEmpty()
-        Text(
-            text = if (ipLocation.isNotBlank() &&
-                com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.showIpLocation
-            ) "UID：$mid · IP属地：$ipLocation" else "UID：$mid",
+        SpaceProfileMetaLine(
+            mid = mid,
+            ipLocation = profile?.ipLocation.orEmpty(),
             color = colors.onBackgroundVariant,
             fontSize = 10.5.sp,
         )

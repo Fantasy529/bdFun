@@ -297,6 +297,15 @@ class SpaceStateHolderTest {
         assertTrue(holder.state.value.profile.settled)
     }
 
+    @Test fun profileWithoutIpLocationKeepsOriginalRequestBudget() = runBlocking {
+        val source = Fake()
+        val holder = SpaceStateHolder(1, source)
+        holder.load(false, true)
+        assertTrue(holder.state.value.profile.space!!.profile.ipLocation.isBlank())
+        assertEquals(1, source.requests.count { it == "dynamics" })
+        assertEquals(1, source.requests.count { it.startsWith("videos:1:") })
+    }
+
     @Test fun includedVideosKeepOriginalShortPageEndRule() = runBlocking {
         val source = Fake()
         source.profile = Outcome.Success((source.profile as Outcome.Success).value.copy(videos = listOf(video(1)), isFollowed = true))
