@@ -22,10 +22,8 @@ internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
     val glyphs = teakIcons.drawables
     val icons = remember(glyphs) {
         VideoActionIcons(
-            like = glyphs.like(false),
-            likeFilled = glyphs.like(true),
-            dislike = glyphs.dislike(false),
-            dislikeFilled = glyphs.dislike(true),
+            like = glyphs.like(true),
+            dislike = glyphs.dislike(true),
             coin = glyphs.CoinsFilled,
             favorite = glyphs.StarFilled,
             share = TeakIcon.Share,
