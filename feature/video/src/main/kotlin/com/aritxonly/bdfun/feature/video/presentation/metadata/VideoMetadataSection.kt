@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -19,8 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +40,7 @@ class VideoMetadataActions(
     val toggleFollow: () -> Unit, val toggleLike: () -> Unit, val toggleDislike: () -> Unit,
     val giveCoin: () -> Unit, val toggleFavorite: () -> Unit, val shareVideo: () -> Unit,
     val tripleAction: (onResult: (Boolean) -> Unit) -> Unit, val onOpenSpace: () -> Unit,
+    val toggleMemberFollow: (Long) -> Unit = {},
 )
 class VideoDescriptionStateHolder {
     var expanded by mutableStateOf(false)
@@ -99,37 +97,16 @@ fun VideoMetadataSection(
             .reuseMediaCardLayer(maxPixels = 1_500_000f)
             .padding(top = 10.dp),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            VideoMetadataAuthor(content, interaction, actions, appearance, slots)
-            content.detail?.staff?.takeIf { it.size > 1 }?.let { staff ->
-                Spacer(Modifier.height(8.dp))
-                androidx.compose.material3.Text(
-                    text = "联合投稿",
-                    color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onBackgroundVariant,
-                    fontSize = 12.sp,
-                )
-                staff.forEach { member ->
-                    androidx.compose.foundation.layout.Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .clickable { slots.onOpenSpaceMid(member.mid) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    ) {
-                        slots.avatar(
-                            member.face,
-                            Modifier.size(28.dp)
-                                .clip(CircleShape),
-                        )
-                        Spacer(Modifier.height(0.dp))
-                        androidx.compose.material3.Text(
-                            text = "  ${member.name}" + if (member.title.isNotBlank()) " · ${member.title}" else "",
-                            color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onBackground,
-                            fontSize = 13.sp,
-                        )
-                    }
-                }
-            }
+        val jointSubmission = hasJointSubmission(content.detail?.staff)
+        if (jointSubmission) {
+            VideoMetadataMembers(content, interaction, actions, appearance, slots)
             Spacer(Modifier.height(10.dp))
+        }
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            if (!jointSubmission) {
+                VideoMetadataAuthor(content, interaction, actions, appearance, slots)
+                Spacer(Modifier.height(10.dp))
+            }
             VideoMetadataTitle(content)
             Spacer(Modifier.height(4.dp))
             VideoMetadataStatistics(content, slots)
