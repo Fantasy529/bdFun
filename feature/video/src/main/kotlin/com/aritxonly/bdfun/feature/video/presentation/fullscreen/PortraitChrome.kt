@@ -141,7 +141,7 @@ internal fun PortraitRail(
     val accent = appearance.accentColor
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         RailAction(info.likeCount, actions?.onLike ?: {}) {
-            ResourceGlyph(appearance.icons.likeFilled,
+            ResourceGlyph(if (info.liked) appearance.icons.likeFilled else appearance.icons.likeOutline,
                 if (info.liked) accent else Color.White, size = 30.dp)
         }
         RailAction(info.replyCount, { if (actions != null) mode?.detailTab = 1 }) {
