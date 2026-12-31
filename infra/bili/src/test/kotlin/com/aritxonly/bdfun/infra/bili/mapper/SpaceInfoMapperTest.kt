@@ -31,6 +31,13 @@ class SpaceInfoMapperTest {
         assertEquals("徽章", layer.rewards.single().title)
         assertEquals(listOf("规则", "第一条"), layer.rules)
     }
+    @Test fun emptyContractCardMeansNoEntry() {
+        val p = payloads()
+        p.appSpace!!.put("contract_resource", JSONObject(
+            "{\"contract_card\":{},\"follow_show_type\":0}"))
+        assertNull(map(p).contract)
+        assertNull(readContractResource(JSONObject("{\"contract_resource\":{}}")))
+    }
     private fun data(label: String): JSONObject = javaClass.classLoader!!
         .getResourceAsStream("json/space-$label-2283296.json")!!.bufferedReader().use {
             val root = JSONObject(it.readText()); assertEquals(0, root.getInt("code")); root.getJSONObject("data")

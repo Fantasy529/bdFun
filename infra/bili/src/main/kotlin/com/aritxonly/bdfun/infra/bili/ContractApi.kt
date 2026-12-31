@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.infra.bili
 
 import com.aritxonly.bdfun.core.model.user.ContractLayer
+import com.aritxonly.bdfun.core.model.user.ContractSignResult
 import com.aritxonly.bdfun.infra.bili.mapper.mapContractLayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,7 +20,7 @@ internal suspend fun BiliApiContext.contractLayer(mid: Long): ContractLayer =
         ))
     }
 
-internal suspend fun BiliApiContext.addContract(mid: Long): Boolean =
+internal suspend fun BiliApiContext.addContract(mid: Long): ContractSignResult =
     withContext(Dispatchers.IO) {
         if (csrf.isBlank() || this@addContract.mid == 0L) throw BiliException(-101, "请先登录")
         val root = rawRequest(
@@ -33,9 +34,14 @@ internal suspend fun BiliApiContext.addContract(mid: Long): Boolean =
             ),
             method = "POST",
         )
-        // 官方 H5 把 158001 列为成功码（已是契约者等场景），其余按业务错误抛出。
-        when (val code = root.optInt("code", 0)) {
-            0, 158001 -> true
-            else -> throw BiliException(code, apiMessage(code, root.optString("message")))
-        }
+        // 官方 H5 把 158001 列为成功码（已是契约者），但它不等于本次新签约成功。
+        val code = root.optInt("code", 0)
+        contractSignResultForCode(code)
+            ?: throw BiliException(code, apiMessage(code, root.optString("message")))
     }
+
+internal fun contractSignResultForCode(code: Int): ContractSignResult? = when (code) {
+    0 -> ContractSignResult.Signed
+    158001 -> ContractSignResult.AlreadySigned
+    else -> null
+}
