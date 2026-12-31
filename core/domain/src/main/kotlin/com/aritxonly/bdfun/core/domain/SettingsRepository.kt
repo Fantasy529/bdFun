@@ -66,8 +66,8 @@ interface PlaybackSettings {
     var autoRotate: Boolean
     var defaultVideoComments: Boolean
     var showPortraitEntry: Boolean
-    /** 视频简介区内容声明（argue_info）；默认显示。 */
-    var showContentDeclaration: Boolean
+    /** 画中画小窗的播放/暂停按钮；默认显示。 */
+    var pipPlayPauseAction: Boolean
     var videoImmersiveStatusBar: Boolean
     var backgroundPlay: Boolean
     var allowConcurrentPlayback: Boolean

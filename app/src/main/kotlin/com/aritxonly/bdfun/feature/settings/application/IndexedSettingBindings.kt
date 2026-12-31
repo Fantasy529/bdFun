@@ -136,8 +136,8 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
 )
 
 private fun otherBindings(repository: SettingsRepository) = mapOf(
-    "show_content_declaration" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showContentDeclaration) },
-        { repository.playback.showContentDeclaration = (it as SettingValue.Flag).value }),
+    "pip_play_pause_action" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.pipPlayPauseAction) },
+        { repository.playback.pipPlayPauseAction = (it as SettingValue.Flag).value }),
     "show_video_music" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showVideoMusic) },
         { repository.playback.showVideoMusic = (it as SettingValue.Flag).value }),
 

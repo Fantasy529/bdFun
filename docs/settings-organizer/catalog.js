@@ -591,6 +591,13 @@ window.SETTINGS_CATALOG = [
             "visible_when": "background_play"
           },
           {
+            "pref_name": "pip_play_pause_action",
+            "type": "switch",
+            "title": "画中画播放/暂停按钮",
+            "subtitle": "在画中画小窗显示播放/暂停按钮",
+            "default": true
+          },
+          {
             "pref_name": "show_disc_after_video",
             "type": "switch",
             "title": "退出视频页后继续播放",
@@ -668,13 +675,6 @@ window.SETTINGS_CATALOG = [
             "pref_name": "show_ip_location",
             "type": "switch",
             "title": "显示评论 IP 属地",
-            "default": true
-          },
-          {
-            "pref_name": "show_content_declaration",
-            "type": "switch",
-            "title": "显示内容声明",
-            "subtitle": "在视频简介区显示内容声明/风险提示",
             "default": true
           }
         ]

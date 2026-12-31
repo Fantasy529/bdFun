@@ -98,9 +98,7 @@ fun VideoMetadataSection(
         val descProgress = description.progress
         Spacer(Modifier.height(2.dp))
         VideoMetadataIdentifier(content, description, descProgress, slots)
-        if (slots.showContentDeclaration) {
-            VideoContentDeclaration(content.detail, horizontalPadding = 17.dp)
-        }
+        VideoContentDeclaration(content.detail, horizontalPadding = 17.dp)
         VideoMetadataDescription(descText, description, slots, content.tags, content.detail?.descriptionMentions.orEmpty())
         Spacer(Modifier.height(actionTopGap))
         Column(Modifier.descriptionWave(1).padding(horizontal = 16.dp)) {

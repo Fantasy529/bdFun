@@ -13,8 +13,8 @@ internal class VideoFeatureSettings(
     prefs: SettingsPreferences,
     cell: (String, Boolean) -> SettingsCell<Boolean>,
 ) {
-    val contentDeclaration: ReadWriteProperty<Any?, Boolean> =
-        flag(prefs, cell, "showContentDeclarationState", "show_content_declaration")
+    val pipPlayPause: ReadWriteProperty<Any?, Boolean> =
+        flag(prefs, cell, "pipPlayPauseActionState", "pip_play_pause_action")
 
     private fun flag(
         prefs: SettingsPreferences,
