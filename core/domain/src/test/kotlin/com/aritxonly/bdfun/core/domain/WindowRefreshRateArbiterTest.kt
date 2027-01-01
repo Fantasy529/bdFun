@@ -58,6 +58,16 @@ class WindowRefreshRateArbiterTest {
         assertNull(arbiter.releasePlayer(player))
     }
 
+    @Test fun delayedUpdateFromPreviousPlayerWaitsUntilReplacementLeaves() {
+        val arbiter = WindowRefreshRateArbiter()
+        val replacement = Any()
+        assertEquals(120f, arbiter.requestPlayer(player, 120f))
+        assertEquals(90f, arbiter.requestPlayer(replacement, 90f))
+        assertNull(arbiter.requestPlayer(player, 60f))
+        assertEquals(60f, arbiter.releasePlayer(replacement))
+        assertEquals(0f, arbiter.releasePlayer(player))
+    }
+
     @Test fun newerFullscreenPlayerTakesOverAndOldReleaseCannotClearIt() {
         val arbiter = WindowRefreshRateArbiter()
         val replacement = Any()

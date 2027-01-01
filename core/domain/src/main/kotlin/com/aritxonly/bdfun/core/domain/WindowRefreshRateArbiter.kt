@@ -13,7 +13,7 @@ package com.aritxonly.bdfun.core.domain
 class WindowRefreshRateArbiter {
     private var requested = Float.NaN
     private val smartOwners = mutableSetOf<Any>()
-    private var playerOwner: Any? = null
+    private val players = linkedMapOf<Any, Float>()
 
     fun registerSmart(owner: Any) {
         smartOwners += owner
@@ -22,14 +22,14 @@ class WindowRefreshRateArbiter {
     /** 返回 true 表示这是最后一个持有者且没有播放器接管，适配层应把窗口请求清零。 */
     fun unregisterSmart(owner: Any): Boolean {
         val removed = smartOwners.remove(owner)
-        if (!removed || smartOwners.isNotEmpty() || playerOwner != null) return false
+        if (!removed || smartOwners.isNotEmpty() || players.isNotEmpty()) return false
         requested = 0f
         return true
     }
 
     /** 返回需要写入的帧率；null 表示播放器正在独占或请求值没有变化。 */
     fun requestSmart(hz: Float): Float? {
-        if (playerOwner != null) return null
+        if (players.isNotEmpty()) return null
         return update(hz)
     }
 
@@ -39,7 +39,9 @@ class WindowRefreshRateArbiter {
      * 释放不会清掉新租约。
      */
     fun requestPlayer(owner: Any, hz: Float): Float? {
-        playerOwner = owner
+        // 更新已有项不改变插入顺序，旧播放器的延时降帧不能抢回窗口。
+        players[owner] = hz
+        if (players.keys.last() !== owner) return null
         return update(hz)
     }
 
@@ -48,8 +50,8 @@ class WindowRefreshRateArbiter {
      * 或仍有智能刷新率负责下一拍接管。
      */
     fun releasePlayer(owner: Any): Float? {
-        if (playerOwner !== owner) return null
-        playerOwner = null
+        if (players.remove(owner) == null) return null
+        players.values.lastOrNull()?.let { return update(it) }
         if (smartOwners.isNotEmpty()) return null
         return update(0f)
     }
