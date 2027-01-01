@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.application.PlaybackVideoTrack
 import com.aritxonly.bdfun.core.model.video.PlayInfo
+import com.aritxonly.bdfun.core.model.video.Quality
 import kotlin.math.abs
 
 /**
@@ -19,12 +20,7 @@ internal fun actualPlaybackQualityLabel(
     val byDimensions = if (byId != null) null else qualities.filter {
         it.width == track.width && it.height == track.height
     }
-    val byCodec = byDimensions?.firstOrNull { quality ->
-        !track.codecs.isNullOrBlank() && quality.codec.equals(track.codecs, ignoreCase = true)
-    }
-    val selected = byId ?: byCodec ?: byDimensions?.minByOrNull {
-        if (track.bitrate > 0 && it.bandwidth > 0L) abs(it.bandwidth - track.bitrate) else Long.MAX_VALUE
-    }
+    val selected = byId ?: closestQuality(byDimensions.orEmpty(), track)
     if (selected != null) return qualityMenuLabel(selected.label)
     return when (minOf(track.width, track.height)) {
         in 4320..Int.MAX_VALUE -> "4320P"
@@ -33,7 +29,27 @@ internal fun actualPlaybackQualityLabel(
         in 1080..1439 -> "1080P"
         in 720..1079 -> "720P"
         in 540..719 -> "540P"
-        in 360..539 -> "360P"
+        in 480..539 -> "480P"
+        in 360..479 -> "360P"
         else -> null
     }
+}
+
+/**
+ * 同尺寸档位优先看编码，再看码率；信息不足或距离打平时返回 null，
+ * 由调用方退回收敛的分辨率文案，避免把“1080P”误报成高码率或高帧率档。
+ */
+private fun closestQuality(qualities: List<Quality>, track: PlaybackVideoTrack): Quality? {
+    if (qualities.isEmpty()) return null
+    val codecMatched = if (track.codecs.isNullOrBlank()) emptyList() else qualities.filter {
+        it.codec.equals(track.codecs, ignoreCase = true)
+    }
+    val candidates = codecMatched.ifEmpty { qualities }
+    if (candidates.size == 1) return candidates.single()
+    if (track.bitrate <= 0) return null
+    val measured = candidates.filter { it.bandwidth > 0L }
+    if (measured.isEmpty()) return null
+    val closest = measured.minByOrNull { abs(it.bandwidth - track.bitrate.toLong()) } ?: return null
+    val distance = abs(closest.bandwidth - track.bitrate.toLong())
+    return closest.takeIf { measured.count { abs(it.bandwidth - track.bitrate.toLong()) == distance } == 1 }
 }
