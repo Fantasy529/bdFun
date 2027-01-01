@@ -107,7 +107,10 @@ class VideoDetailStateHolderTest {
         }
         val holder = holder(Fake(), playback = coded)
         holder.restore(detail, PlayInfo(listOf(hevc), null, null, 1000, listOf(80)), emptyList(), emptyList())
-        val ok = holder.requestQuality(VideoStreamRequest(detail, 80, codecPreference = "avc"))
+        // 普通手动切档的编码是偏好，不能拒绝可播的同档流。
+        assertEquals(true, holder.requestQuality(VideoStreamRequest(detail, 80, codecPreference = "avc")))
+        assertTrue(requests.isEmpty())
+        val ok = holder.requestQuality(VideoStreamRequest(detail, 80, codecPreference = "avc"), requireCodec = true)
         assertTrue(ok == true)
         assertEquals(listOf("avc"), requests.map { it.codecPreference })
         assertEquals(avc.codec, holder.state.value.playInfo?.qualities?.single()?.codec)
@@ -124,7 +127,7 @@ class VideoDetailStateHolderTest {
         }
         val holder = holder(Fake(), playback = wrongCodec)
         holder.restore(detail, original, emptyList(), emptyList())
-        assertEquals(false, holder.requestQuality(VideoStreamRequest(detail, 80, codecPreference = "avc")))
+        assertEquals(false, holder.requestQuality(VideoStreamRequest(detail, 80, codecPreference = "avc"), requireCodec = true))
         assertSame(original, holder.state.value.playInfo)
     }
 

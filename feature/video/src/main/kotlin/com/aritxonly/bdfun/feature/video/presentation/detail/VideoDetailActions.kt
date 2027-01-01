@@ -136,22 +136,24 @@ class VideoDetailViewActions(
      */
     fun requestCodecFallback(failedQualityId: Int): Boolean {
         val d = detail ?: return false
-        if (failedQualityId <= 0 || ui.codecFallbackInFlight.value == failedQualityId) return false
+        if (failedQualityId <= 0) return false
         val cid = currentCid
+        val key = Triple(d.bvid, cid, failedQualityId)
+        if (ui.codecFallbackInFlight.value == key) return true
         val request = VideoStreamRequest(
             d, failedQualityId, cid, d.duration, "avc", settings.cdnService,
         )
-        ui.codecFallbackInFlight.value = failedQualityId
+        ui.codecFallbackInFlight.value = key
         scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             try {
-                val available = detailController.requestQuality(request) ?: return@launch
+                val available = detailController.requestQuality(request, requireCodec = true) ?: return@launch
                 if (currentCid != cid || detail?.bvid != d.bvid) return@launch
                 host.showToast(
                     if (available) "当前清晰度 HEVC 配置不兼容，已切换为同画质 AVC"
                     else "当前清晰度暂无兼容编码，请切换清晰度后重试",
                 )
             } finally {
-                if (ui.codecFallbackInFlight.value == failedQualityId) ui.codecFallbackInFlight.value = null
+                if (ui.codecFallbackInFlight.value == key) ui.codecFallbackInFlight.value = null
             }
         }
         return true

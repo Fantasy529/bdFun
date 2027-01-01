@@ -24,6 +24,7 @@ fun BindPlayerObserver(
     val bvid = media.bvid
     val info = media.info
     val quality = media.quality
+    val latestTransport by rememberUpdatedState(actions.transport)
     val latestBvid by rememberUpdatedState(bvid)
     var controlsVisible by ui.controlsVisible
     val latestInfo by rememberUpdatedState(info)
@@ -69,7 +70,7 @@ fun BindPlayerObserver(
             override fun onError(error: PlaybackFailure) {
                 val terminal = handlePlayerError(
                     diagnostics.toast, error, latestQuality, latestInfo, ui, diagnostics.log,
-                    actions.transport.onCodecFallback,
+                    latestTransport.onCodecFallback,
                 )
                 if (terminal && portraitMode?.active == true) portraitMode.failedVideo = latestBvid
             }
