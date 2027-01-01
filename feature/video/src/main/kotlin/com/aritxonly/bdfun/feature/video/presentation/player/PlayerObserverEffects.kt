@@ -21,14 +21,11 @@ fun BindPlayerObserver(
     progress: com.aritxonly.bdfun.core.domain.PlaybackProgressRepository,
     exit: PlayerExitHooks, diagnostics: PlayerDiagnostics,
 ) {
-    val bvid = media.bvid
-    val info = media.info
-    val quality = media.quality
     val latestTransport by rememberUpdatedState(actions.transport)
-    val latestBvid by rememberUpdatedState(bvid)
+    val latestBvid by rememberUpdatedState(media.bvid)
     var controlsVisible by ui.controlsVisible
-    val latestInfo by rememberUpdatedState(info)
-    val latestQuality by rememberUpdatedState(quality)
+    val latestInfo by rememberUpdatedState(media.info)
+    val latestQuality by rememberUpdatedState(media.quality)
     val slot = LocalPortraitSlot.current; val portraitMode = LocalPortraitMode.current
     DisposableEffect(playback) {
         slot?.attach()
@@ -37,12 +34,12 @@ fun BindPlayerObserver(
                 ui.renderedMediaKey.value = ui.preparedMediaKey.value
                 diagnostics.log(
                     "PLAYER",
-                    "first-frame bvid=$bvid q=${latestQuality?.id}",
+                    "first-frame bvid=$latestBvid q=${latestQuality?.id}",
                 )
             }
 
             override fun onPlayingChanged(isPlaying: Boolean) {
-                actions.transport.onPlayStateChanged(isPlaying)
+                latestTransport.onPlayStateChanged(isPlaying)
                 if (isPlaying && portraitMode?.active == true) {
                     portraitMode.consecutiveFailures = 0
                     portraitMode.failedVideo = null
@@ -54,7 +51,7 @@ fun BindPlayerObserver(
                     diagnostics.log(
                         "PLAYER",
                         "state=${if (state == PlaybackPhase.Buffering) "buffering" else "ready"} " +
-                            "bvid=$bvid q=${latestQuality?.id}",
+                            "bvid=$latestBvid q=${latestQuality?.id}",
                     )
                 }
                 if (state == PlaybackPhase.Ready) {
