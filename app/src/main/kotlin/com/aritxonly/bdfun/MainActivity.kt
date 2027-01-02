@@ -9,10 +9,13 @@ import android.os.Bundle
 import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import com.aritxonly.bdfun.core.domain.update.UpdateRelease
 import com.aritxonly.bdfun.presentation.update.StartupUpdateDialog
+import com.aritxonly.bdfun.ui.smartRefresh
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.aritxonly.bdfun.data.SettingsStore
 import kotlinx.coroutines.launch
@@ -102,32 +105,40 @@ open class MainActivity : BdFunActivity() {
             val morphMenu = androidx.compose.runtime.remember {
                 com.aritxonly.teakui.navigation.TeakMorphMenuController()
             }
-            androidx.compose.runtime.CompositionLocalProvider(
-                com.aritxonly.teakui.navigation.LocalTeakMorphMenu provides morphMenu,
+            // 首页主窗口也交给智能刷新率管理。挂在图片查看器外层，打开全屏图片后的触摸
+            // 仍能解除 1Hz 空闲限制；Android 15+ 不再依赖启动时写死的 120Hz 首选值。
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxSize().smartRefresh(settings.smartRefresh),
             ) {
-                // 必须在菜单控制器的 CompositionLocal 内创建处理器。
-                val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(
-                    com.aritxonly.bdfun.ui.rememberVideoShareMorphItems(),
-                )
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph,
+                    com.aritxonly.teakui.navigation.LocalTeakMorphMenu provides morphMenu,
                 ) {
-            // 图片查看器挂在窗口最外层，才能盖住底栏、顶栏和状态栏（和 Telegram 一致）。
-            com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
-                androidx.compose.foundation.layout.Box {
-                    BdFunApp(settings = settings) {
-                        com.aritxonly.teakui.navigation.TeakMorphMenuOverlay(morphMenu)
-                        val release by startupUpdate.collectAsState()
-                        StartupUpdateDialog(
-                            release = release,
-                            onDismiss = { startupUpdate.value = null },
-                            onOpenUpdate = { startActivity(Intent(this@MainActivity, UpdateActivity::class.java)) },
-                        )
-                        BdFunSplash(settings, splashDark)
+                    // 必须在菜单控制器的 CompositionLocal 内创建处理器。
+                    val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(
+                        com.aritxonly.bdfun.ui.rememberVideoShareMorphItems(),
+                    )
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph,
+                    ) {
+                        // 图片查看器挂在窗口最外层，才能盖住底栏、顶栏和状态栏（和 Telegram 一致）。
+                        com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
+                            androidx.compose.foundation.layout.Box {
+                                BdFunApp(settings = settings) {
+                                    com.aritxonly.teakui.navigation.TeakMorphMenuOverlay(morphMenu)
+                                    val release by startupUpdate.collectAsState()
+                                    StartupUpdateDialog(
+                                        release = release,
+                                        onDismiss = { startupUpdate.value = null },
+                                        onOpenUpdate = {
+                                            startActivity(Intent(this@MainActivity, UpdateActivity::class.java))
+                                        },
+                                    )
+                                    BdFunSplash(settings, splashDark)
+                                }
+                            }
+                        }
                     }
                 }
-            }
-            }
             }
         }
         installScrollToTopDispatcher()
