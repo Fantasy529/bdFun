@@ -41,10 +41,10 @@ private class WindowRefreshStateHolder {
 
     fun detach() {
         val arbiter = arbiter
-        val clearOwnedRequest = arbiter?.unregisterSmart(this) == true
+        val write = arbiter?.unregisterSmart(this)
         runCatching {
-            if (Build.VERSION.SDK_INT >= 35 && clearOwnedRequest) {
-                windowRef?.get()?.decorView?.setRequestedFrameRate(0f)
+            if (Build.VERSION.SDK_INT >= 35 && write != null) {
+                windowRef?.get()?.decorView?.setRequestedFrameRate(write)
             }
         }
         windowRef = null
@@ -62,7 +62,7 @@ private class WindowRefreshStateHolder {
         val target = targetPlaybackRefreshRate(
             enabled, SystemClock.uptimeMillis() - lastTouchAt, playing,
         )
-        val write = arbiter.requestSmart(target) ?: return
+        val write = arbiter.requestSmart(this, target) ?: return
         runCatching {
             // API 35+：给窗口一个期望帧率（0 = 取消限制，恢复系统默认）
             window.decorView.setRequestedFrameRate(write)

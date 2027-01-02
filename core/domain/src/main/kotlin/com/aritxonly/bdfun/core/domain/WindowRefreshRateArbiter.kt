@@ -13,24 +13,30 @@ package com.aritxonly.bdfun.core.domain
 class WindowRefreshRateArbiter {
     private var requested = Float.NaN
     private val smartOwners = mutableSetOf<Any>()
+    private val smartTargets = mutableMapOf<Any, Float>()
     private val players = linkedMapOf<Any, Float>()
 
     fun registerSmart(owner: Any) {
         smartOwners += owner
     }
 
-    /** 返回 true 表示这是最后一个持有者且没有播放器接管，适配层应把窗口请求清零。 */
-    fun unregisterSmart(owner: Any): Boolean {
-        val removed = smartOwners.remove(owner)
-        if (!removed || smartOwners.isNotEmpty() || players.isNotEmpty()) return false
-        requested = 0f
-        return true
+    /** 返回需要写入的帧率；null 表示播放器正在独占或其余持有者的需求没有变化。 */
+    fun unregisterSmart(owner: Any): Float? {
+        if (!smartOwners.remove(owner)) return null
+        smartTargets.remove(owner)
+        if (players.isNotEmpty()) return null
+        return update(smartTarget())
     }
 
-    /** 返回需要写入的帧率；null 表示播放器正在独占或请求值没有变化。 */
-    fun requestSmart(hz: Float): Float? {
+    /**
+     * 同一窗口可能有多个页面消费者（例如宽屏设置的左右栏）。任何一个消费者还在交互
+     * （0 = 不限制帧率）时优先；否则取最高需求，避免闲置页面把正在播放的 60Hz 锁成 1Hz。
+     */
+    fun requestSmart(owner: Any, hz: Float): Float? {
+        if (owner !in smartOwners) return null
+        smartTargets[owner] = hz
         if (players.isNotEmpty()) return null
-        return update(hz)
+        return update(smartTarget())
     }
 
     /**
@@ -52,9 +58,12 @@ class WindowRefreshRateArbiter {
     fun releasePlayer(owner: Any): Float? {
         if (players.remove(owner) == null) return null
         players.values.lastOrNull()?.let { return update(it) }
-        if (smartOwners.isNotEmpty()) return null
+        if (smartTargets.isNotEmpty()) return null
         return update(0f)
     }
+
+    private fun smartTarget(): Float =
+        if (smartTargets.values.any { it == 0f }) 0f else smartTargets.values.maxOrNull() ?: 0f
 
     private fun update(hz: Float): Float? {
         if (requested == hz) return null
